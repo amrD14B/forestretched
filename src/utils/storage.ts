@@ -1,4 +1,4 @@
-import type { ArchiveData, ThemeMode } from '../types';
+import type { ArchiveData, ThemeMode, GoalItem, DailyEntry, WeeklyReflection, MemoryItem } from '../types';
 import {
   createDefaultPhysicalProfile,
   createDefaultSubjects,
@@ -169,7 +169,7 @@ function migrateLegacyArchive(legacy: Record<string, unknown>): ArchiveData {
             legacyProfile.photoUrl && !legacyProfile.photoUrl.includes('images.unsplash.com')
               ? legacyProfile.photoUrl
               : '',
-          goals: stripSamples(legacyProfile.goals),
+          goals: stripSamples<GoalItem>(legacyProfile.goals),
         }
       : base.profile,
     physicalProfile: legacyPhysical
@@ -186,9 +186,9 @@ function migrateLegacyArchive(legacy: Record<string, unknown>): ArchiveData {
       monthlyBudget: 0,
       transactions: legacyTx,
     },
-    dailyEntries: stripSamples(legacy.dailyEntries),
-    weeks: stripSamples(legacy.weeks),
-    memories: stripSamples(legacy.memories),
+    dailyEntries: stripSamples<DailyEntry>(legacy.dailyEntries),
+    weeks: stripSamples<WeeklyReflection>(legacy.weeks),
+    memories: stripSamples<MemoryItem>(legacy.memories),
   });
 }
 
