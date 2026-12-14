@@ -35,10 +35,15 @@ export function AuthScreen() {
 
   return (
     <main className="min-h-screen flex items-center justify-center p-6">
-      <form onSubmit={handleSubmit} className="surface-card rounded-2xl p-8 w-full max-w-md space-y-5">
-        <div className="text-center space-y-2">
-          <h1 className="font-display text-3xl font-bold">FORESTRETCHED</h1>
-          <p className="text-sm opacity-70">{isSignup ? 'Create your account' : 'Welcome back, Player'}</p>
+      <form onSubmit={handleSubmit} className="system-frame p-8 w-full max-w-md space-y-5">
+        <div className="space-y-2">
+          <h1 className="wordmark">
+            <span className="w-top">Fore</span>
+            <span className="w-bot">stretched</span>
+          </h1>
+          <p className="ticker" style={{ color: 'var(--accent)' }}>
+            // {isSignup ? 'register new player' : 'player authentication'}
+          </p>
         </div>
 
         <input

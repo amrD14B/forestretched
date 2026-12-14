@@ -92,9 +92,9 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ cl
 ];
 
 const THEMES: Array<{ id: ThemeMode; label: string; icon: ComponentType<{ className?: string }> }> = [
-  { id: 'hologram', label: 'Holo', icon: Terminal },
-  { id: 'abyssal', label: 'Void', icon: Sparkles },
-  { id: 'calm', label: 'Calm', icon: Moon },
+  { id: 'hologram', label: 'Ember', icon: Terminal },
+  { id: 'abyssal', label: 'Toxic', icon: Sparkles },
+  { id: 'calm', label: 'Forest', icon: Moon },
   { id: 'editorial', label: 'Paper', icon: Sun },
 ];
 
@@ -333,7 +333,7 @@ export default function App() {
   }, []);
 
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center">Loading Forestretched...</div>;
+    return <div className="min-h-screen flex items-center justify-center font-mono-code text-xs uppercase tracking-[0.3em]" style={{ color: 'var(--accent)' }}>[ booting system… ]</div>;
   }
 
   if (!session) {
@@ -368,8 +368,8 @@ export default function App() {
             <Menu className="w-4 h-4" />
           </button>
           <div>
-            <span className="font-display text-base font-bold tracking-tight block leading-none">
-              FORESTRETCHED
+            <span className="font-display text-xl block leading-none" style={{ fontWeight: 900 }}>
+              Forestretched
             </span>
             <span className="text-[10px] font-mono-code" style={{ color: 'var(--accent)' }}>
               LV.{String(system.level).padStart(2, '0')} · {system.rank.label} · {system.totalXp} XP
@@ -407,7 +407,7 @@ export default function App() {
 
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-40 h-screen w-64 shrink-0 flex flex-col justify-between p-4 border-r transition-transform duration-200 ${
+        className={`rail fixed lg:sticky top-0 left-0 z-40 h-screen w-72 shrink-0 flex flex-col justify-between p-4 border-r transition-transform duration-200 ${
           mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
         style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
@@ -415,9 +415,12 @@ export default function App() {
         <div className="space-y-3.5 overflow-y-auto pr-1">
           <div className="flex items-center justify-between px-2 pt-1">
             <div>
-              <h1 className="font-display text-lg font-bold tracking-wider">FORESTRETCHED</h1>
-              <p className="text-[10px] font-mono-code tracking-widest" style={{ color: 'var(--accent)' }}>
-                THE REAL-LIFE SYSTEM
+              <h1 className="wordmark">
+                <span className="w-top">Fore</span>
+                <span className="w-bot">stretched</span>
+              </h1>
+              <p className="ticker pt-2" style={{ color: 'var(--accent)' }}>
+                // the real-life system
               </p>
             </div>
             <button
@@ -437,15 +440,17 @@ export default function App() {
               setSection('status');
               setMobileNavOpen(false);
             }}
-            className="w-full text-left rounded-xl p-3 border transition space-y-2"
+            className="w-full text-left p-3 border transition space-y-2"
             style={{
               backgroundColor: 'var(--bg-elevated)',
               borderColor: section === 'status' ? 'var(--border-strong)' : 'var(--border-subtle)',
+              boxShadow: '4px 4px 0 var(--shadow-hard)',
             }}
           >
-            <div className="flex items-center justify-between text-xs font-mono-code">
-              <span className="font-bold" style={{ color: 'var(--accent)' }}>
-                LV. {String(system.level).padStart(2, '0')}
+            <div className="flex items-end justify-between text-xs font-mono-code">
+              <span className="flex items-end gap-1.5">
+                <span className="hud-level">{String(system.level).padStart(2, '0')}</span>
+                <span className="ticker pb-1">LVL</span>
               </span>
               <span
                 className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
@@ -488,25 +493,23 @@ export default function App() {
             </kbd>
           </button>
 
-          <nav className="space-y-0.5">
-            {NAV_ITEMS.map((item) => {
+          <nav className="space-y-1">
+            {NAV_ITEMS.map((item, idx) => {
               const Icon = item.icon;
               const active = section === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
+                  data-active={active}
                   onClick={() => {
                     setSection(item.id);
                     setMobileNavOpen(false);
                   }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition"
-                  style={{
-                    backgroundColor: active ? 'var(--accent-soft)' : 'transparent',
-                    color: active ? 'var(--accent)' : 'var(--text-secondary)',
-                  }}
+                  className="nav-item"
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="nav-idx">{String(idx + 1).padStart(2, '0')}</span>
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </button>
               );
@@ -567,6 +570,20 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 sm:py-8 max-w-6xl mx-auto w-full">
+        <header className="masthead">
+          <h2 className="masthead-title">
+            <span className="masthead-idx">
+              {String(Math.max(0, NAV_ITEMS.findIndex((n) => n.id === section)) + 1).padStart(2, '0')}
+            </span>
+            {NAV_ITEMS.find((n) => n.id === section)?.label ?? 'Evolution'}
+          </h2>
+          <div className="ticker text-right hidden sm:block leading-relaxed">
+            <div>{formatDisplayDate(todayIso())}</div>
+            <div style={{ color: 'var(--accent)' }}>
+              LV.{String(system.level).padStart(2, '0')} / {system.rank.label} / {system.totalXp} XP
+            </div>
+          </div>
+        </header>
         <div key={section} className="fade-in-panel">
           {section === 'overview' && (
             <OverviewDashboard
@@ -797,19 +814,20 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Hero Grid: 3D Status Core + Level/Rank Telemetry */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
         <div className="lg:col-span-2">
           <SystemCore3D system={system} auraMode={archive.coreAuraMode ?? 'cyan'} compact />
         </div>
 
-        <section className="lg:col-span-3 system-frame rounded-2xl p-6 flex flex-col justify-between gap-4">
+        <section className="lg:col-span-3 system-frame p-6 flex flex-col justify-between gap-5">
+          <span className="hero-numeral" aria-hidden>{String(system.level).padStart(2, '0')}</span>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
               <p className="text-[11px] font-mono-code uppercase tracking-[0.2em]" style={{ color: 'var(--accent)' }}>
                 [ SYSTEM ONLINE · {formatDisplayDate(today).toUpperCase()} ]
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-                {greeting}, {archive.profile.name || 'Player'}.
+              <h2 className="font-display text-4xl sm:text-5xl leading-none">
+                {greeting},<br />{archive.profile.name || 'Player'}.
               </h2>
               <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono-code">
                 <span
@@ -905,7 +923,7 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
             <span>ACADEMIC</span>
             <BookOpen className="w-4 h-4" />
           </div>
-          <p className="font-display text-2xl font-bold">
+          <p className="font-display text-5xl leading-none font-extrabold">
             {system.academicCompletion.completedChapters}/{system.academicCompletion.totalChapters}
             <span className="text-xs font-mono-code font-normal ml-1.5" style={{ color: 'var(--text-muted)' }}>chapters</span>
           </p>
@@ -923,7 +941,7 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
             <span>PHYSICAL TODAY</span>
             <Activity className="w-4 h-4" />
           </div>
-          <p className="font-display text-2xl font-bold">
+          <p className="font-display text-5xl leading-none font-extrabold">
             {todayActivity ? `${todayActivity.walkingKm} km` : 'Not logged'}
           </p>
           <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
@@ -940,7 +958,7 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
             <span>WALLET (CNY)</span>
             <Wallet className="w-4 h-4" />
           </div>
-          <p className="font-display text-2xl font-bold">
+          <p className="font-display text-5xl leading-none font-extrabold">
             ¥{balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </p>
           <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
@@ -957,7 +975,7 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
             <span>ACHIEVEMENTS</span>
             <Award className="w-4 h-4" />
           </div>
-          <p className="font-display text-2xl font-bold">
+          <p className="font-display text-5xl leading-none font-extrabold">
             {unlockedBadges.length}/{system.badges.length}
           </p>
           <p className="text-[11px] font-mono-code truncate" style={{ color: 'var(--text-secondary)' }}>
@@ -1683,7 +1701,7 @@ const WhoAmIView: FC<WhoAmIViewProps> = ({ profile, onSaveProfile, onNotify }) =
               {profile.photoUrl ? (
                 <img src={profile.photoUrl} alt={profile.name} className="w-16 h-16 rounded-2xl object-cover border" style={{ borderColor: 'var(--border-subtle)' }} />
               ) : (
-                <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-display text-2xl font-bold" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
+                <div className="w-16 h-16 rounded-2xl flex items-center justify-center font-display text-5xl leading-none font-extrabold" style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}>
                   {(profile.name || 'P').slice(0, 1).toUpperCase()}
                 </div>
               )}
