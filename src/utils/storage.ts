@@ -126,8 +126,13 @@ function hydrateAndRollover(parsed: Partial<ArchiveData>): ArchiveData {
 
 function migrateLegacyArchive(legacy: Record<string, unknown>): ArchiveData {
   const base = createInitialArchive();
-  const stripSamples = <T extends { isSample?: boolean }>(arr: unknown): T[] =>
-    Array.isArray(arr) ? (arr as T[]).filter((item) => !item?.isSample) : [];
+  const stripSamples = <T,>(arr: unknown): T[] =>
+    Array.isArray(arr)
+      ? (arr.filter((item: unknown) => {
+          if (!item || typeof item !== 'object') return true;
+          return !('isSample' in item && (item as { isSample?: unknown }).isSample === true);
+        }) as T[])
+      : [];
 
   const legacyProfile = legacy.profile as ArchiveData['profile'] | undefined;
   const legacyPhysical = legacy.physicalProfile as Partial<ArchiveData['physicalProfile']> | undefined;
