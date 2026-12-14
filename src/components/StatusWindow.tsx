@@ -24,7 +24,7 @@ const AURA_UNLOCKS: Array<{
   minLevel: number;
   swatch: string;
 }> = [
-  { id: 'cyan', label: 'Electric Blue', minLevel: 1, swatch: '#38bdf8' },
+  { id: 'cyan', label: 'Ember Orange', minLevel: 1, swatch: '#ff5a1f' },
   { id: 'violet', label: 'Abyssal Violet', minLevel: 2, swatch: '#a78bfa' },
   { id: 'emerald', label: 'Aether Emerald', minLevel: 5, swatch: '#34d399' },
   { id: 'gold', label: 'Sovereign Gold', minLevel: 10, swatch: '#f59e0b' },

@@ -378,7 +378,9 @@ export const QuestBoard: FC<QuestBoardProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="flex items-start justify-between gap-3 p-3.5 rounded-xl border"
+                  className="quest-card flex items-start justify-between gap-3 p-3.5 rounded-xl border"
+                  data-rarity={q.difficulty}
+                  data-done={done}
                   style={{
                     backgroundColor: done ? 'var(--accent-soft)' : 'var(--bg-elevated)',
                     borderColor: done ? 'var(--border-strong)' : 'var(--border-subtle)',
@@ -458,7 +460,9 @@ export const QuestBoard: FC<QuestBoardProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="flex items-start justify-between gap-3 p-3.5 rounded-xl border"
+                    className="quest-card flex items-start justify-between gap-3 p-3.5 rounded-xl border"
+                  data-rarity={q.difficulty}
+                  data-done={done}
                     style={{
                       backgroundColor: done ? 'var(--accent-soft)' : 'var(--bg-elevated)',
                       borderColor: done ? 'var(--border-strong)' : 'var(--border-subtle)',

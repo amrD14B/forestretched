@@ -10,7 +10,7 @@ interface SystemCore3DProps {
 }
 
 const AURA_PALETTES: Record<string, { primary: string; secondary: string }> = {
-  cyan: { primary: '#38bdf8', secondary: '#8b5cf6' },
+  cyan: { primary: '#ff5a1f', secondary: '#ffc933' },
   violet: { primary: '#a78bfa', secondary: '#ec4899' },
   emerald: { primary: '#34d399', secondary: '#38bdf8' },
   gold: { primary: '#f59e0b', secondary: '#f43f5e' },

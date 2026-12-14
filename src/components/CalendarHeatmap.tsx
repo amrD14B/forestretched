@@ -102,8 +102,8 @@ export const CalendarHeatmap: FC<CalendarHeatmapProps> = ({
         </div>
       </div>
 
-      <div className="overflow-x-auto pb-1">
-        <div className="inline-block min-w-full">
+      <div className="overflow-x-auto pb-3 pt-3">
+        <div className="heat-iso inline-block min-w-full">
           <div className="flex gap-[4px] mb-1.5 pl-7 relative h-4">
             {monthLabels.map((m) => (
               <span
@@ -142,7 +142,8 @@ export const CalendarHeatmap: FC<CalendarHeatmapProps> = ({
                               cell.level === 0 ? 'No record yet' : 'Click to open journal'
                             }`
                       }
-                      className="w-3 h-3 rounded-[3px] transition-transform hover:scale-125 focus:outline-none disabled:cursor-default disabled:hover:scale-100"
+                      className="heat-cell w-3 h-3 rounded-[3px] transition-transform hover:scale-125 focus:outline-none disabled:cursor-default disabled:hover:scale-100"
+                      data-lvl={cell.level}
                       style={{
                         backgroundColor: cellColor(cell.level, cell.isFuture),
                         border: cell.isFuture ? 'none' : '1px solid rgba(255,255,255,0.03)',

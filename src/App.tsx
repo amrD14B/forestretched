@@ -76,6 +76,10 @@ import { Lightbox } from './components/Lightbox';
 import { SearchModal } from './components/SearchModal';
 import { BackupModal } from './components/BackupModal';
 import { LevelUpModal } from './components/LevelUpModal';
+import { StatRadar } from './components/StatRadar';
+import { RankEmblem, tierForLevel } from './components/RankEmblem';
+import { BootSequence } from './components/BootSequence';
+import { CountUp, RingGauge, Sparkline } from './components/Widgets';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview', icon: Home },
@@ -90,6 +94,43 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ cl
   { id: 'whoami', label: 'Personal Profile', icon: User },
   { id: 'evolution', label: 'Evolution', icon: TrendingUp },
 ];
+
+const QUICK_TABS: NavSection[] = ['overview', 'today', 'learning', 'wallet'];
+
+const LiveClock: FC = () => {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const secs = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  const pct = Math.round((secs / 86400) * 100);
+  return (
+    <div className="space-y-1.5 px-1">
+      <div className="flex items-baseline justify-between">
+        <span className="font-display text-3xl leading-none" style={{ fontWeight: 800 }}>
+          {now.toLocaleTimeString('en-GB')}
+        </span>
+        <span className="ticker">day {pct}%</span>
+      </div>
+      <div className="w-full h-1.5 overflow-hidden" style={{ backgroundColor: 'var(--heat-0)' }}>
+        <div className="h-full" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+};
+
+const Ticker: FC<{ items: string[] }> = ({ items }) => {
+  const line = items.join('   ///   ');
+  return (
+    <div className="marquee" aria-hidden="true">
+      <div className="marquee-track">
+        <span>{line}   ///   </span>
+        <span>{line}   ///   </span>
+      </div>
+    </div>
+  );
+};
 
 const THEMES: Array<{ id: ThemeMode; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'hologram', label: 'Ember', icon: Terminal },
@@ -241,6 +282,62 @@ export default function App() {
     }
     prevLevelRef.current = system.level;
   }, [system.level]);
+
+  // Floating +XP feedback whenever total XP rises
+  const prevXpRef = useRef<number>(system.totalXp);
+  const [xpPop, setXpPop] = useState<{ amount: number; key: number } | null>(null);
+  useEffect(() => {
+    const delta = system.totalXp - prevXpRef.current;
+    prevXpRef.current = system.totalXp;
+    if (delta > 0 && delta <= 1000) {
+      setXpPop({ amount: delta, key: Date.now() });
+      const t = setTimeout(() => setXpPop(null), 1900);
+      return () => clearTimeout(t);
+    }
+  }, [system.totalXp]);
+
+  // Optional "reduce effects" switch (scanlines, grain, motion)
+  const [fxOff, setFxOff] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('forestretched_fx_off') === '1';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.setAttribute('data-fx', fxOff ? 'off' : 'on');
+    try {
+      localStorage.setItem('forestretched_fx_off', fxOff ? '1' : '0');
+    } catch {
+      /* storage unavailable: setting just won't persist */
+    }
+  }, [fxOff]);
+
+  // Rank tier drives how elaborate the UI chrome becomes
+  const tier = tierForLevel(system.level);
+  useEffect(() => {
+    document.documentElement.setAttribute('data-tier', String(tier));
+  }, [tier]);
+
+  // One-time boot sequence per browser session
+  const [booting, setBooting] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('forestretched_booted') !== '1';
+    } catch {
+      return true;
+    }
+  });
+  const finishBoot = () => {
+    try {
+      sessionStorage.setItem('forestretched_booted', '1');
+    } catch {
+      /* ignore */
+    }
+    setBooting(false);
+  };
+
+  // Swipe left/right between sections on phones
+  const touchRef = useRef<{ x: number; y: number } | null>(null);
 
   // Apply theme attribute
   useEffect(() => {
@@ -448,7 +545,8 @@ export default function App() {
             }}
           >
             <div className="flex items-end justify-between text-xs font-mono-code">
-              <span className="flex items-end gap-1.5">
+              <span className="flex items-end gap-2">
+                <RankEmblem tier={tier} size={40} />
                 <span className="hud-level">{String(system.level).padStart(2, '0')}</span>
                 <span className="ticker pb-1">LVL</span>
               </span>
@@ -473,6 +571,8 @@ export default function App() {
               <span>{system.xpIntoLevel}/{system.xpForNextLevel} XP</span>
             </div>
           </button>
+
+          <LiveClock />
 
           <button
             type="button"
@@ -546,6 +646,11 @@ export default function App() {
             })}
           </div>
 
+          <button type="button" onClick={() => setFxOff((v) => !v)} className="btn-ghost w-full justify-between text-xs" aria-pressed={!fxOff}>
+            <span>Screen FX</span>
+            <span style={{ color: fxOff ? 'var(--text-muted)' : 'var(--accent)' }}>{fxOff ? 'OFF' : 'ON'}</span>
+          </button>
+
           <div className="rounded-xl border p-3 space-y-2 text-xs" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono-code" style={{ color: 'var(--accent)' }}>CLOUD SYNC</span>
@@ -569,7 +674,35 @@ export default function App() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 sm:py-8 max-w-6xl mx-auto w-full">
+      <main
+        className="flex-1 min-w-0 px-4 sm:px-8 pt-6 pb-28 sm:pt-8 lg:pb-8 max-w-6xl mx-auto w-full"
+        onTouchStart={(e) => {
+          touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }}
+        onTouchEnd={(e) => {
+          const start = touchRef.current;
+          touchRef.current = null;
+          if (!start || window.innerWidth >= 1024) return;
+          if ((e.target as Element).closest('input,textarea,select,.overflow-x-auto')) return;
+          const dx = e.changedTouches[0].clientX - start.x;
+          const dy = e.changedTouches[0].clientY - start.y;
+          if (Math.abs(dx) < 110 || Math.abs(dy) > 60) return;
+          const idx = NAV_ITEMS.findIndex((n) => n.id === section);
+          const next = NAV_ITEMS[idx + (dx < 0 ? 1 : -1)];
+          if (next) setSection(next.id);
+        }}
+      >
+        <div key={`wipe-${section}`} className="wipe" aria-hidden="true" />
+        <Ticker
+          items={[
+            `LV.${String(system.level).padStart(2, '0')} ${system.rank.label}`,
+            `${system.totalXp} XP TOTAL`,
+            `${system.activeStreakDays} DAY STREAK`,
+            `${system.studyStreakDays} DAY STUDY STREAK`,
+            `${system.workoutDaysThisWeek}/7 WORKOUT DAYS`,
+            `TITLE: ${system.equippedTitle.name.toUpperCase()}`,
+          ]}
+        />
         <header className="masthead">
           <h2 className="masthead-title">
             <span className="masthead-idx">
@@ -715,6 +848,32 @@ export default function App() {
         </div>
       </main>
 
+      {/* Phone tab bar */}
+      <nav className="tabbar lg:hidden" aria-label="Primary">
+        {NAV_ITEMS.filter((n) => QUICK_TABS.includes(n.id)).map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} type="button" data-active={section === item.id} onClick={() => setSection(item.id)}>
+              <Icon className="w-5 h-5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+        <button type="button" onClick={() => setMobileNavOpen(true)}>
+          <Menu className="w-5 h-5" />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {booting && (
+        <BootSequence
+          name={archive.profile.name || 'Player'}
+          level={system.level}
+          rank={system.rank.label}
+          onDone={finishBoot}
+        />
+      )}
+
       {/* Global Modals */}
       <SearchModal
         open={searchOpen}
@@ -745,12 +904,18 @@ export default function App() {
         />
       )}
 
+      {xpPop && (
+        <div key={xpPop.key} className="xp-pop font-display" aria-live="polite">
+          +{xpPop.amount} XP
+        </div>
+      )}
+
       {/* Toasts */}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
+      <div className="fixed bottom-20 lg:bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm">
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="system-frame rounded-xl px-4 py-2.5 text-xs font-medium shadow-xl flex items-center gap-2"
+            className="system-frame toast-in px-4 py-2.5 text-xs font-medium flex items-center gap-2"
             style={{
               borderColor:
                 t.type === 'error'
@@ -810,6 +975,20 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
   const balance = useMemo(() => computeWalletBalance(archive.wallet), [archive.wallet]);
   const todayActivity = archive.activityLogs.find((l) => l.date === today);
   const unlockedBadges = system.badges.filter((b) => b.unlocked);
+  const academicPct = system.academicCompletion.totalChapters
+    ? Math.round((system.academicCompletion.completedChapters / system.academicCompletion.totalChapters) * 100)
+    : 0;
+  const badgePct = system.badges.length ? Math.round((unlockedBadges.length / system.badges.length) * 100) : 0;
+  const walkSeries = useMemo(() => {
+    const out: number[] = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      out.push(archive.activityLogs.find((l) => l.date === iso)?.walkingKm ?? 0);
+    }
+    return out;
+  }, [archive.activityLogs]);
 
   return (
     <div className="space-y-6">
@@ -880,21 +1059,27 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
             </div>
           </div>
 
-          {/* 5 Compact Real Attributes */}
-          <div className="grid grid-cols-5 gap-2">
-            {system.stats.map((st) => (
-              <div
-                key={st.code}
-                className="rounded-xl p-2 border text-center"
-                style={{ backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)' }}
-                title={`${st.name}: ${st.sourceSummary}`}
-              >
-                <p className="text-[10px] font-mono-code" style={{ color: 'var(--text-muted)' }}>
-                  {st.code}
-                </p>
-                <p className="font-mono-code text-sm font-bold">{st.value}</p>
-              </div>
-            ))}
+          {/* Attribute radar + meters */}
+          <div className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-5 items-center">
+            <StatRadar stats={system.stats} />
+            <div className="space-y-2.5">
+              {system.stats.map((st) => {
+                const pct = st.maxForBar > 0 ? Math.min(100, Math.round((st.value / st.maxForBar) * 100)) : 0;
+                return (
+                  <div key={st.code} title={`${st.name}: ${st.sourceSummary}`}>
+                    <div className="flex items-baseline justify-between ticker">
+                      <span style={{ color: 'var(--text-primary)' }}>
+                        {st.code} <span style={{ color: 'var(--text-muted)' }}>· {st.name}</span>
+                      </span>
+                      <span style={{ color: 'var(--accent)' }}>{st.value}</span>
+                    </div>
+                    <div className="w-full h-1.5 overflow-hidden mt-1" style={{ backgroundColor: 'var(--heat-0)' }}>
+                      <div className="h-full" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>
@@ -913,37 +1098,44 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
       />
 
       {/* Core Life Pillars: Academic, Physical/Activity, Wallet, Achievements */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="bento grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => onNavigate('learning')}
-          className="surface-card surface-card-hover rounded-2xl p-4 text-left space-y-2"
+          className="surface-card surface-card-hover p-5 text-left lg:col-span-2 flex items-center gap-5"
         >
-          <div className="flex items-center justify-between text-xs font-mono-code" style={{ color: 'var(--accent)' }}>
-            <span>ACADEMIC</span>
-            <BookOpen className="w-4 h-4" />
+          <RingGauge pct={academicPct} size={118}>
+            <span className="font-display text-3xl leading-none" style={{ fontWeight: 900 }}>
+              <CountUp value={academicPct} />%
+            </span>
+          </RingGauge>
+          <div className="space-y-2 min-w-0">
+            <div className="flex items-center gap-2 ticker" style={{ color: 'var(--accent)' }}>
+              <BookOpen className="w-3.5 h-3.5" /> 01 / Academic
+            </div>
+            <p className="font-display text-5xl leading-none font-extrabold">
+              <CountUp value={system.academicCompletion.completedChapters} />/{system.academicCompletion.totalChapters}
+              <span className="text-xs font-mono-code font-normal ml-1.5" style={{ color: 'var(--text-muted)' }}>chapters</span>
+            </p>
+            <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
+              Java · Discrete Math · Probability
+            </p>
           </div>
-          <p className="font-display text-5xl leading-none font-extrabold">
-            {system.academicCompletion.completedChapters}/{system.academicCompletion.totalChapters}
-            <span className="text-xs font-mono-code font-normal ml-1.5" style={{ color: 'var(--text-muted)' }}>chapters</span>
-          </p>
-          <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
-            Java · Discrete Math · Probability
-          </p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('activity')}
-          className="surface-card surface-card-hover rounded-2xl p-4 text-left space-y-2"
+          className="surface-card surface-card-hover p-4 text-left space-y-2"
         >
-          <div className="flex items-center justify-between text-xs font-mono-code" style={{ color: 'var(--accent)' }}>
-            <span>PHYSICAL TODAY</span>
+          <div className="flex items-center justify-between ticker" style={{ color: 'var(--accent)' }}>
+            <span>02 / Physical today</span>
             <Activity className="w-4 h-4" />
           </div>
-          <p className="font-display text-5xl leading-none font-extrabold">
+          <p className="font-display text-4xl leading-none font-extrabold">
             {todayActivity ? `${todayActivity.walkingKm} km` : 'Not logged'}
           </p>
+          <Sparkline values={walkSeries} />
           <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
             {archive.physicalProfile.currentWeightKg} kg → {archive.physicalProfile.targetWeightKg} kg · {system.workoutDaysThisWeek}w/7d
           </p>
@@ -952,14 +1144,14 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('wallet')}
-          className="surface-card surface-card-hover rounded-2xl p-4 text-left space-y-2"
+          className="surface-card surface-card-hover p-4 text-left space-y-2"
         >
-          <div className="flex items-center justify-between text-xs font-mono-code" style={{ color: 'var(--accent)' }}>
-            <span>WALLET (CNY)</span>
+          <div className="flex items-center justify-between ticker" style={{ color: 'var(--accent)' }}>
+            <span>03 / Wallet (CNY)</span>
             <Wallet className="w-4 h-4" />
           </div>
-          <p className="font-display text-5xl leading-none font-extrabold">
-            ¥{balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          <p className="font-display text-4xl leading-none font-extrabold">
+            ¥<CountUp value={balance} decimals={2} />
           </p>
           <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
             {archive.wallet.transactions.length} transactions · {archive.wallet.monthlyBudget > 0 ? `Budget ¥${archive.wallet.monthlyBudget}` : 'No budget set'}
@@ -969,18 +1161,23 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('status')}
-          className="surface-card surface-card-hover rounded-2xl p-4 text-left space-y-2"
+          className="surface-card surface-card-hover p-4 text-left lg:col-span-4 flex items-center gap-5"
         >
-          <div className="flex items-center justify-between text-xs font-mono-code" style={{ color: 'var(--accent)' }}>
-            <span>ACHIEVEMENTS</span>
-            <Award className="w-4 h-4" />
+          <RankEmblem tier={tierForLevel(system.level)} size={64} />
+          <div className="flex-1 min-w-0 space-y-1">
+            <div className="flex items-center gap-2 ticker" style={{ color: 'var(--accent)' }}>
+              <Award className="w-3.5 h-3.5" /> 04 / Achievements
+            </div>
+            <p className="font-display text-4xl leading-none font-extrabold">
+              <CountUp value={unlockedBadges.length} />/{system.badges.length}
+            </p>
+            <p className="text-[11px] font-mono-code truncate" style={{ color: 'var(--text-secondary)' }}>
+              {unlockedBadges.length > 0 ? unlockedBadges[unlockedBadges.length - 1].name : 'Complete your first quest'}
+            </p>
           </div>
-          <p className="font-display text-5xl leading-none font-extrabold">
-            {unlockedBadges.length}/{system.badges.length}
-          </p>
-          <p className="text-[11px] font-mono-code truncate" style={{ color: 'var(--text-secondary)' }}>
-            {unlockedBadges.length > 0 ? unlockedBadges[unlockedBadges.length - 1].name : 'Complete your first quest'}
-          </p>
+          <RingGauge pct={badgePct} size={74}>
+            <span className="ticker" style={{ color: 'var(--text-primary)' }}>{badgePct}%</span>
+          </RingGauge>
         </button>
       </section>
 

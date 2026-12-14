@@ -515,3 +515,762 @@ body::after {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   DETAIL PASS
+   ========================================================================== */
+
+/* Film grain */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+[data-theme='editorial'] body::before {
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+}
+
+/* Reduce-effects switch */
+[data-fx='off'] body::before,
+[data-fx='off'] body::after {
+  display: none;
+}
+
+[data-fx='off'] *,
+[data-fx='off'] *::before,
+[data-fx='off'] *::after {
+  animation: none !important;
+}
+
+/* Notch on every card */
+.surface-card {
+  position: relative;
+}
+
+.surface-card::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  pointer-events: none;
+}
+
+/* Glitch on masthead hover */
+.masthead-title {
+  transition: text-shadow 80ms steps(2, end);
+}
+
+.masthead-title:hover {
+  text-shadow: 3px 0 var(--accent), -3px 0 var(--accent-secondary);
+}
+
+/* Scrolling status ticker */
+.marquee {
+  overflow: hidden;
+  margin: -0.5rem 0 1.1rem;
+  padding: 0.4rem 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+  white-space: pre;
+}
+
+.marquee-track {
+  display: inline-flex;
+  animation: marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Floating +XP */
+.xp-pop {
+  position: fixed;
+  top: 1.2rem;
+  right: 1.4rem;
+  z-index: 70;
+  padding: 0.3rem 0.9rem;
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--accent-contrast);
+  background: var(--accent);
+  box-shadow: 4px 4px 0 var(--shadow-hard);
+  pointer-events: none;
+  animation: xpPop 1.9s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes xpPop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.08);
+  }
+  22% {
+    transform: scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+/* Toasts slide in */
+.toast-in {
+  animation: toastIn 240ms steps(5, end);
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Level-up moment */
+.levelup-backdrop {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 50%, var(--accent-soft) 0deg 6deg, transparent 6deg 18deg),
+    rgba(0, 0, 0, 0.88);
+  animation: rays 12s linear infinite, fadeBackdrop 260ms ease-out;
+}
+
+@keyframes rays {
+  to {
+    background-position: 0 0, 0 0;
+    filter: hue-rotate(0deg);
+  }
+}
+
+@keyframes fadeBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.levelup-card {
+  animation: slam 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+@keyframes slam {
+  0% {
+    opacity: 0;
+    transform: scale(1.35) rotate(-1.5deg);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.levelup-title {
+  font-size: clamp(3.5rem, 12vw, 6rem);
+  line-height: 0.85;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-shadow: 4px 4px 0 var(--accent);
+}
+
+/* Small-screen polish */
+@media (max-width: 640px) {
+  .wordmark .w-top,
+  .wordmark .w-bot {
+    font-size: 2.2rem;
+  }
+  .marquee {
+    margin-top: 0;
+  }
+}
+
+/* ==========================================================================
+   CURSOR INTERACTION
+   ========================================================================== */
+
+/* Page-level spotlight that follows the pointer (viewport-fixed).
+   Painted on <html> so the living-background canvas (z-index -1) shows above it. */
+html {
+  background-image:
+    radial-gradient(circle 300px at var(--cx, -999px) var(--cy, -999px), var(--accent-soft), transparent 75%),
+    radial-gradient(ellipse 60% 45% at 0% 0%, var(--accent-soft), transparent 70%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+}
+
+/* Per-panel spotlight (--mx / --my are set by CursorFX) */
+.surface-card {
+  background-image: radial-gradient(circle 190px at var(--mx, -999px) var(--my, -999px), var(--accent-soft), transparent 75%);
+}
+
+.system-frame {
+  background:
+    radial-gradient(circle 260px at var(--mx, -999px) var(--my, -999px), var(--accent-soft), transparent 75%),
+    linear-gradient(180deg, var(--bg-surface), var(--bg-elevated));
+}
+
+/* 3D tilt on clickable cards */
+.surface-card-hover {
+  transform-style: preserve-3d;
+}
+
+.surface-card-hover:hover {
+  transform: perspective(900px) translate(-2px, -2px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+}
+
+/* Magnetic buttons and nav (uses the independent `translate` property) */
+.btn-primary,
+.btn-ghost {
+  translate: var(--tx, 0px) var(--ty, 0px);
+  transition:
+    transform 110ms ease,
+    box-shadow 110ms ease,
+    background-color 110ms ease,
+    color 110ms ease,
+    translate 140ms ease-out;
+}
+
+.nav-item {
+  translate: var(--tx, 0px) var(--ty, 0px);
+  transition:
+    background-color 110ms ease,
+    color 110ms ease,
+    border-color 110ms ease,
+    padding 110ms ease,
+    translate 140ms ease-out;
+}
+
+/* Custom cursor: hide the native one (except in text fields) while FX are on */
+html[data-cursor='custom'],
+html[data-cursor='custom'] * {
+  cursor: none !important;
+}
+
+html[data-cursor='custom'] input,
+html[data-cursor='custom'] textarea,
+html[data-cursor='custom'] [contenteditable='true'] {
+  cursor: text !important;
+}
+
+.cursor-dot,
+.cursor-ring,
+.cursor-coord {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 110;
+  pointer-events: none;
+  will-change: transform;
+}
+
+html:not([data-cursor='custom']) .cursor-dot,
+html:not([data-cursor='custom']) .cursor-ring,
+html:not([data-cursor='custom']) .cursor-coord {
+  display: none;
+}
+
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--bg-app);
+}
+
+.cursor-ring {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1.5px solid var(--accent);
+  transition:
+    width 160ms ease,
+    height 160ms ease,
+    margin 160ms ease,
+    rotate 220ms cubic-bezier(0.3, 1.5, 0.5, 1),
+    scale 120ms ease,
+    background-color 160ms ease,
+    opacity 160ms ease;
+}
+
+/* crosshair ticks */
+.cursor-ring::before,
+.cursor-ring::after {
+  content: '';
+  position: absolute;
+  background: var(--accent);
+  opacity: 0.55;
+}
+
+.cursor-ring::before {
+  left: -9px;
+  right: -9px;
+  top: calc(50% - 0.5px);
+  height: 1px;
+}
+
+.cursor-ring::after {
+  top: -9px;
+  bottom: -9px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+}
+
+.cursor-ring.is-link {
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  rotate: 45deg;
+  background: var(--accent-soft);
+  border-color: var(--accent-secondary);
+}
+
+.cursor-ring.is-down {
+  scale: 0.7;
+}
+
+.cursor-ring.is-text,
+.cursor-dot.is-text,
+.cursor-coord.is-text,
+.is-hidden {
+  opacity: 0;
+}
+
+.cursor-coord {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: opacity 160ms ease;
+}
+
+.cursor-particle {
+  position: fixed;
+  z-index: 111;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+}
+
+[data-fx='off'] .cursor-particle {
+  display: none;
+}
+
+body {
+  background: none;
+}
+
+/* ==========================================================================
+   RANK-EVOLVING UI  (html[data-tier] = 1..4, set from player level)
+   ========================================================================== */
+@keyframes edgePulse {
+  0%, 100% { box-shadow: 5px 5px 0 var(--accent-soft), 0 0 0 0 transparent; }
+  50% { box-shadow: 5px 5px 0 var(--accent-soft), 0 0 22px 2px var(--accent-soft); }
+}
+
+@keyframes emblemSpin {
+  to { transform: rotate(360deg); }
+}
+
+.emblem-spin {
+  transform-origin: 24px 24px;
+  animation: emblemSpin 14s linear infinite;
+}
+
+/* Tier 1: plain. Tier 2: pulsing panel edge */
+[data-tier='2'] .system-frame,
+[data-tier='3'] .system-frame,
+[data-tier='4'] .system-frame {
+  animation: edgePulse 3.6s ease-in-out infinite;
+}
+
+/* Tier 3: gold trim + double outline */
+[data-tier='3'] .system-frame,
+[data-tier='4'] .system-frame {
+  outline: 1px solid var(--accent-secondary);
+  outline-offset: 4px;
+}
+
+[data-tier='3'] .masthead,
+[data-tier='4'] .masthead {
+  border-bottom: 2px solid var(--accent-secondary);
+}
+
+/* Tier 4: aura sweep over the hero numeral and a bright nav edge */
+[data-tier='4'] .hero-numeral {
+  opacity: 0.4;
+  filter: drop-shadow(0 0 18px var(--accent));
+}
+
+[data-tier='4'] .nav-item[data-active='true'] {
+  box-shadow: 4px 4px 0 var(--shadow-hard), 0 0 18px var(--accent-soft);
+}
+
+/* ==========================================================================
+   LIVING BACKGROUND
+   ========================================================================== */
+.living-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ==========================================================================
+   BOOT SEQUENCE
+   ========================================================================== */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-app);
+  cursor: pointer;
+}
+
+.boot-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 120px;
+  top: -120px;
+  background: linear-gradient(180deg, transparent, var(--accent-soft), transparent);
+  animation: bootScan 1.9s linear infinite;
+  pointer-events: none;
+}
+
+@keyframes bootScan {
+  to { transform: translateY(calc(100vh + 240px)); }
+}
+
+.boot-inner {
+  position: relative;
+  width: min(92vw, 560px);
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.boot-caret {
+  animation: blink 0.8s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to { visibility: hidden; }
+}
+
+.boot-final {
+  animation: slam 420ms cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+
+.boot-name {
+  font-size: clamp(3.4rem, 14vw, 7rem);
+  line-height: 0.85;
+  font-weight: 900;
+  color: var(--text-primary);
+  text-shadow: 4px 4px 0 var(--accent);
+  word-break: break-word;
+}
+
+.boot-skip {
+  position: absolute;
+  bottom: -2.5rem;
+  left: 0;
+  opacity: 0.6;
+}
+
+/* ==========================================================================
+   PAGE TRANSITIONS
+   ========================================================================== */
+.wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--accent) 0 6px, var(--bg-surface) 6px);
+  animation: wipeAcross 460ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+
+@keyframes wipeAcross {
+  0% { clip-path: inset(0 100% 0 0); }
+  45% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 100%); }
+}
+
+.fade-in-panel > * > * {
+  animation: rise 440ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.fade-in-panel > * > *:nth-child(1) { animation-delay: 240ms; }
+.fade-in-panel > * > *:nth-child(2) { animation-delay: 310ms; }
+.fade-in-panel > * > *:nth-child(3) { animation-delay: 380ms; }
+.fade-in-panel > * > *:nth-child(4) { animation-delay: 450ms; }
+.fade-in-panel > * > *:nth-child(5) { animation-delay: 520ms; }
+.fade-in-panel > * > *:nth-child(n + 6) { animation-delay: 580ms; }
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==========================================================================
+   QUEST CARDS: rarity edge + CLEARED stamp
+   ========================================================================== */
+.quest-card {
+  position: relative;
+  border-left-width: 4px !important;
+  overflow: hidden;
+}
+
+.quest-card[data-rarity='Easy'] { border-left-color: var(--text-muted) !important; }
+.quest-card[data-rarity='Normal'] { border-left-color: var(--success) !important; }
+.quest-card[data-rarity='Hard'] { border-left-color: var(--accent-secondary) !important; }
+.quest-card[data-rarity='Trial'] {
+  border-left-color: var(--accent) !important;
+  background-image: repeating-linear-gradient(135deg, transparent 0 10px, var(--accent-soft) 10px 11px);
+}
+
+.quest-card[data-done='true']::after {
+  content: 'CLEARED';
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  translate: 0 -50%;
+  rotate: -8deg;
+  padding: 0.1rem 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 1.7rem;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  border: 3px solid var(--accent);
+  opacity: 0.5;
+  pointer-events: none;
+  animation: stamp 380ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes stamp {
+  0% { opacity: 0; scale: 2.4; }
+  70% { opacity: 0.85; scale: 0.94; }
+  100% { opacity: 0.5; scale: 1; }
+}
+
+/* ==========================================================================
+   3D HEATMAP: tilted plane, columns rise with activity
+   ========================================================================== */
+.heat-iso {
+  transform: perspective(820px) rotateX(24deg) scale(0.97);
+  transform-origin: 50% 100%;
+}
+
+.heat-cell {
+  transition: translate 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.heat-cell[data-lvl='1'] { translate: 0 -2px; box-shadow: 0 2px 0 var(--heat-1); }
+.heat-cell[data-lvl='2'] { translate: 0 -5px; box-shadow: 0 5px 0 var(--heat-1); }
+.heat-cell[data-lvl='3'] { translate: 0 -9px; box-shadow: 0 9px 0 var(--heat-2); }
+.heat-cell:not(:disabled):hover { translate: 0 -13px; box-shadow: 0 13px 0 var(--accent-secondary); }
+
+/* ==========================================================================
+   THEME DECORATION (masthead strip + backdrops)
+   ========================================================================== */
+.masthead {
+  position: relative;
+}
+
+.masthead::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 8px;
+  pointer-events: none;
+}
+
+/* Ember: slashed lines */
+:root .masthead::after,
+[data-theme='hologram'] .masthead::after {
+  background: repeating-linear-gradient(115deg, var(--accent) 0 3px, transparent 3px 11px);
+  opacity: 0.7;
+}
+
+/* Toxic: hazard tape */
+[data-theme='abyssal'] .masthead::after {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 10px, #000 10px 20px);
+  opacity: 0.85;
+}
+
+/* Forest: contour waves */
+[data-theme='calm'] .masthead::after {
+  height: 10px;
+  background:
+    radial-gradient(ellipse 14px 6px at 50% 100%, transparent 62%, var(--accent) 64% 72%, transparent 74%) 0 0 / 28px 10px repeat-x;
+  opacity: 0.75;
+}
+
+/* Paper: halftone dots */
+[data-theme='editorial'] .masthead::after {
+  height: 10px;
+  background: radial-gradient(circle at 50% 50%, var(--text-primary) 1.6px, transparent 2.2px) 0 0 / 8px 10px repeat-x;
+  opacity: 0.8;
+}
+
+/* Forest: topographic contour backdrop */
+html[data-theme='calm'] {
+  background-image:
+    radial-gradient(circle 300px at var(--cx, -999px) var(--cy, -999px), var(--accent-soft), transparent 75%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='420' fill='none' stroke='%23e8d28a' stroke-opacity='0.07' stroke-width='1.2'><ellipse cx='210' cy='210' rx='60' ry='36'/><ellipse cx='210' cy='210' rx='100' ry='62'/><ellipse cx='210' cy='210' rx='145' ry='92'/><ellipse cx='210' cy='210' rx='195' ry='125'/></svg>"),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, 420px 420px, 44px 44px, 44px 44px;
+}
+
+/* Paper: halftone paper tooth */
+html[data-theme='editorial'] {
+  background-image:
+    radial-gradient(circle 300px at var(--cx, -999px) var(--cy, -999px), var(--accent-soft), transparent 75%),
+    radial-gradient(circle at 50% 50%, rgba(17, 17, 17, 0.09) 1px, transparent 1.4px),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: auto, 7px 7px, 44px 44px, 44px 44px;
+}
+
+/* ==========================================================================
+   PHONE-FIRST: bottom tab bar + bigger touch targets
+   ========================================================================== */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 45;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  background: var(--bg-surface);
+  border-top: 2px solid var(--accent);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -6px 0 var(--shadow-hard);
+}
+
+.tabbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: 58px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  transition: background-color 110ms ease, color 110ms ease;
+}
+
+.tabbar button[data-active='true'] {
+  color: var(--accent-contrast);
+  background: var(--accent);
+}
+
+@media (max-width: 1023px) {
+  .btn-primary,
+  .btn-ghost {
+    min-height: 44px;
+  }
+  .input-field {
+    min-height: 44px;
+    font-size: 16px; /* stops iOS zoom-on-focus */
+  }
+  .masthead-title {
+    font-size: clamp(2.2rem, 11vw, 3.4rem);
+  }
+  .hero-numeral {
+    font-size: 8rem;
+  }
+}
+
+/* Reduced motion / FX off: drop the heavier motion */
+@media (prefers-reduced-motion: reduce) {
+  .wipe,
+  .boot-scan,
+  .marquee-track,
+  .emblem-spin {
+    animation: none !important;
+  }
+  .wipe {
+    display: none;
+  }
+  .fade-in-panel > * > * {
+    animation: none;
+  }
+}
+
+[data-fx='off'] .wipe {
+  display: none;
+}
+
+/* custom cursor stays above the boot screen */
+.cursor-dot,
+.cursor-ring,
+.cursor-coord {
+  z-index: 130;
+}
+
+.cursor-particle {
+  z-index: 131;
+}
