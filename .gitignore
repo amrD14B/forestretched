@@ -1,15 +1,17 @@
+# Dependencies
 node_modules/
+
+# Build output
 dist/
+
+# Environment files
 .env
 .env.*
 !.env.example
-.DS_Store
 
-node_modules/
-dist/
-.env.local
-
-node_modules/
-dist/
-.env.local
+# Local Netlify state
 .netlify/
+
+# OS files
+.DS_Store
+Thumbs.db
