@@ -1,0 +1,320 @@
+export type ThemeMode = 'hologram' | 'abyssal' | 'calm' | 'editorial';
+
+export type NavSection =
+  | 'overview'
+  | 'status'
+  | 'today'
+  | 'physical'
+  | 'activity'
+  | 'learning'
+  | 'wallet'
+  | 'memories'
+  | 'weeks'
+  | 'whoami'
+  | 'evolution';
+
+export interface DailyEntry {
+  id: string;
+  date: string; // YYYY-MM-DD (local)
+  title: string;
+  happened: string;
+  activities: string[];
+  reflections: string;
+  studied: string;
+  tags: string[];
+  photoUrl?: string;
+  photoCaption?: string;
+  updatedAt: string;
+}
+
+export interface GoalItem {
+  id: string;
+  title: string;
+  category: string;
+  achieved: boolean;
+  targetDate?: string;
+  achievedDate?: string;
+}
+
+export interface PersonalProfile {
+  name: string;
+  headline: string;
+  about: string;
+  photoUrl: string;
+  interests: string[];
+  values: string[];
+  ambitions: string[];
+  enjoyments: string[];
+  descriptions: string;
+  goals: GoalItem[];
+}
+
+/* ================= ACADEMIC SYSTEM ================= */
+export type ChapterStatus = 'not_started' | 'in_progress' | 'completed';
+
+export interface ChapterTask {
+  id: string;
+  title: string;
+  completed: boolean;
+  completedDate?: string;
+}
+
+export interface AcademicChapter {
+  id: string;
+  title: string;
+  status: ChapterStatus;
+  notes: string;
+  learnedSummary: string;
+  deadline?: string;
+  completedDate?: string;
+  tasks: ChapterTask[];
+  updatedAt: string;
+}
+
+export interface AcademicSubject {
+  id: string;
+  name: string;
+  code: string;
+  description: string;
+  dailyTargetChapters: number;
+  chapters: AcademicChapter[];
+}
+
+export interface StudySessionLog {
+  id: string;
+  date: string; // YYYY-MM-DD
+  subjectId: string;
+  subjectName: string;
+  chapterTitle: string;
+  learned: string;
+  createdAt: string;
+}
+
+/* ================= QUEST SYSTEM ================= */
+export type QuestCategory = 'academic' | 'physical' | 'personal' | 'financial';
+export type QuestDifficulty = 'Easy' | 'Normal' | 'Hard' | 'Trial';
+export type QuestStatus = 'active' | 'completed' | 'missed';
+export type QuestScope = 'daily' | 'weekly' | 'long_term';
+
+export interface QuestItem {
+  id: string;
+  title: string;
+  description: string;
+  category: QuestCategory;
+  difficulty: QuestDifficulty;
+  xpReward: number;
+  scope: QuestScope;
+  date: string; // YYYY-MM-DD for daily, or start date for weekly/long-term
+  status: QuestStatus;
+  completedAt?: string;
+  evidence?: string;
+  linkedSubjectId?: string;
+  isCustom?: boolean;
+}
+
+export interface MainQuestObjective {
+  id: string;
+  label: string;
+  subjectId?: string;
+  completed: boolean;
+  evidence?: string;
+}
+
+export interface MainQuest {
+  title: string;
+  subtitle: string;
+  date: string; // YYYY-MM-DD
+  xpReward: number;
+  objectives: MainQuestObjective[];
+  completedAt?: string;
+}
+
+export interface HistoricalQuestRecord {
+  id: string;
+  date: string; // YYYY-MM-DD
+  title: string;
+  category: QuestCategory;
+  difficulty: QuestDifficulty;
+  xpReward: number;
+  status: 'completed' | 'missed';
+  evidence?: string;
+}
+
+/* ================= PHYSICAL & ACTIVITY ================= */
+export interface WeightEntry {
+  id: string;
+  date: string;
+  weightKg: number;
+  note?: string;
+}
+
+export interface PhysicalProfile {
+  age: number;
+  heightCm: number;
+  startingWeightKg: number;
+  currentWeightKg: number;
+  targetWeightKg: number;
+  targetLabel: string;
+  waistCm?: number;
+  dailyWalkTargetKm: number;
+  routine: string[];
+  workoutFrequency: string;
+  weightHistory: WeightEntry[];
+}
+
+export interface WorkoutExercise {
+  id: string;
+  name: string;
+  sets: number;
+  reps: number;
+  weightKg?: number;
+}
+
+export interface ActivityLog {
+  date: string; // YYYY-MM-DD
+  walkingKm: number;
+  bikeUsed: boolean;
+  workoutCompleted: boolean;
+  exercises: WorkoutExercise[];
+  notes?: string;
+  updatedAt: string;
+}
+
+/* ================= WALLET / FINANCES ================= */
+export type ExpenseCategory =
+  | 'Food'
+  | 'Transport'
+  | 'Rent'
+  | 'Shopping'
+  | 'Education'
+  | 'Entertainment'
+  | 'Health'
+  | 'Other';
+
+export interface WalletTransaction {
+  id: string;
+  type: 'income' | 'expense';
+  amount: number;
+  category: string;
+  description: string;
+  date: string; // YYYY-MM-DD
+  createdAt: string;
+}
+
+export interface WalletState {
+  currency: 'CNY';
+  openingBalance: number;
+  monthlyBudget: number;
+  transactions: WalletTransaction[];
+}
+
+/* ================= WEEKLY & MEMORIES ================= */
+export interface WeeklyReflection {
+  id: string;
+  weekLabel: string;
+  startDate: string;
+  endDate: string;
+  happened: string;
+  learned: string;
+  accomplished: string;
+  struggled: string;
+  memorable: string;
+  lessons: string;
+  updatedAt: string;
+}
+
+export interface MemoryItem {
+  id: string;
+  title: string;
+  date: string;
+  location: string;
+  description: string;
+  photoUrl: string;
+  tags: string[];
+  updatedAt: string;
+}
+
+/* ================= ROOT ARCHIVE ================= */
+export interface ArchiveData {
+  version: number;
+  theme: ThemeMode;
+  equippedTitleId?: string;
+  coreAuraMode?: 'cyan' | 'violet' | 'emerald' | 'gold';
+  lastQuestDate: string; // YYYY-MM-DD
+  profile: PersonalProfile;
+  physicalProfile: PhysicalProfile;
+  activityLogs: ActivityLog[];
+  subjects: AcademicSubject[];
+  studySessions: StudySessionLog[];
+  mainQuest: MainQuest;
+  dailyQuests: QuestItem[];
+  persistentQuests: QuestItem[]; // weekly & long_term
+  questHistory: HistoricalQuestRecord[];
+  wallet: WalletState;
+  dailyEntries: DailyEntry[];
+  weeks: WeeklyReflection[];
+  memories: MemoryItem[];
+}
+
+/* ================= LEVELING & STATUS ================= */
+export interface ToastMessage {
+  id: string;
+  text: string;
+  type: 'info' | 'success' | 'error';
+}
+
+export interface RankInfo {
+  code: string;
+  label: string;
+  className: string;
+  color: string;
+  secondaryColor: string;
+}
+
+export interface StatBlock {
+  code: 'INT' | 'VIT' | 'DIS' | 'WIS' | 'FIN';
+  name: string;
+  value: number;
+  maxForBar: number;
+  sourceSummary: string;
+}
+
+export interface TitleBadge {
+  id: string;
+  name: string;
+  description: string;
+  requirement: string;
+  unlocked: boolean;
+}
+
+export interface AchievementBadge {
+  id: string;
+  name: string;
+  detail: string;
+  unlocked: boolean;
+}
+
+export interface XpSourceRow {
+  label: string;
+  count: number;
+  xp: number;
+}
+
+export interface PlayerSystemState {
+  level: number;
+  totalXp: number;
+  xpIntoLevel: number;
+  xpForNextLevel: number;
+  progressPercent: number;
+  rank: RankInfo;
+  activeStreakDays: number;
+  studyStreakDays: number;
+  workoutDaysThisWeek: number;
+  stats: StatBlock[];
+  titles: TitleBadge[];
+  equippedTitle: TitleBadge;
+  badges: AchievementBadge[];
+  xpBreakdown: XpSourceRow[];
+  dailyQuestCompletion: { completed: number; total: number };
+  academicCompletion: { completedChapters: number; totalChapters: number; percent: number };
+}
