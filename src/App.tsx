@@ -1,3 +1,6 @@
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import { AuthScreen } from './components/AuthScreen';
 import {
   useEffect,
   useMemo,
@@ -111,6 +114,11 @@ function parseLineList(raw: string): string[] {
 
 export default function App() {
   const [archive, setArchive] = useState<ArchiveData>(() => loadArchive());
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [cloudReady, setCloudReady] = useState(false);
+  const [syncStatus, setSyncStatus] = useState('Connecting...');
+  const [syncError, setSyncError] = useState('');
   const [section, setSection] = useState<NavSection>('overview');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayIso());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -118,6 +126,88 @@ export default function App() {
   const [backupOpen, setBackupOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [levelUpEvent, setLevelUpEvent] = useState<{ prev: number; next: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadUserArchive = async (currentSession: Session | null) => {
+      if (!active) return;
+      setCloudReady(false);
+      setSyncError('');
+
+      if (!currentSession) {
+        setSession(null);
+        setSyncStatus('Signed out');
+        setCloudReady(false);
+        return;
+      }
+
+      setSession(currentSession);
+      setSyncStatus('Loading cloud archive...');
+
+      const { data, error } = await supabase
+        .from('user_archives')
+        .select('archive')
+        .eq('user_id', currentSession.user.id)
+        .maybeSingle();
+
+      if (!active) return;
+
+      if (error) {
+        setSyncError(error.message);
+        setSyncStatus('Sync error');
+        setCloudReady(false);
+        return;
+      }
+
+      if (data?.archive) {
+        setArchive(data.archive as ArchiveData);
+        setSyncStatus('Cloud archive loaded');
+      } else {
+        const { error: insertError } = await supabase
+          .from('user_archives')
+          .upsert({
+            user_id: currentSession.user.id,
+            archive,
+            updated_at: new Date().toISOString(),
+          });
+
+        if (!active) return;
+        if (insertError) {
+          setSyncError(insertError.message);
+          setSyncStatus('Sync error');
+          setCloudReady(false);
+          return;
+        }
+        setSyncStatus('Cloud backup created');
+      }
+
+      setCloudReady(true);
+    };
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setSyncError(error.message);
+        setSyncStatus('Authentication error');
+        setAuthLoading(false);
+        return;
+      }
+      void loadUserArchive(data.session);
+      setAuthLoading(false);
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      void loadUserArchive(nextSession);
+    });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  // archive is intentionally excluded: this effect runs only for auth changes.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const system = useMemo(() => calculateSystemState(archive), [archive]);
   const prevLevelRef = useRef<number>(system.level);
@@ -164,6 +254,32 @@ export default function App() {
       pushToast(res.error, 'error');
     }
   }, [archive]);
+
+  // Sync archive changes to the signed-in user's private Supabase row.
+  useEffect(() => {
+    if (!session || !cloudReady) return;
+
+    const timer = window.setTimeout(async () => {
+      setSyncStatus('Syncing...');
+      const { error } = await supabase
+        .from('user_archives')
+        .upsert({
+          user_id: session.user.id,
+          archive,
+          updated_at: new Date().toISOString(),
+        });
+
+      if (error) {
+        setSyncError(error.message);
+        setSyncStatus('Sync error');
+      } else {
+        setSyncError('');
+        setSyncStatus('All changes synced');
+      }
+    }, 900);
+
+    return () => window.clearTimeout(timer);
+  }, [archive, session, cloudReady]);
 
   // Cmd/Ctrl + K shortcut
   useEffect(() => {
@@ -215,6 +331,24 @@ export default function App() {
     if (h < 18) return 'Good afternoon';
     return 'Good evening';
   }, []);
+
+  if (authLoading) {
+    return <div className="min-h-screen flex items-center justify-center">Loading Forestretched...</div>;
+  }
+
+  if (!session) {
+    return <AuthScreen />;
+  }
+
+  if (!cloudReady) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
+        <p>Preparing your cloud archive...</p>
+        {syncError && <p className="text-sm text-red-400">{syncError}</p>}
+        <button className="btn-ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col lg:flex-row">
@@ -407,6 +541,18 @@ export default function App() {
                 </button>
               );
             })}
+          </div>
+
+          <div className="rounded-xl border p-3 space-y-2 text-xs" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono-code" style={{ color: 'var(--accent)' }}>CLOUD SYNC</span>
+              <span style={{ color: syncError ? '#f87171' : 'var(--text-muted)' }}>{syncStatus}</span>
+            </div>
+            {syncError && <p className="break-words text-red-400">{syncError}</p>}
+            <p className="truncate" style={{ color: 'var(--text-muted)' }}>{session.user.email}</p>
+            <button type="button" onClick={() => supabase.auth.signOut()} className="btn-ghost w-full justify-center text-xs">
+              Sign out
+            </button>
           </div>
 
           <button type="button" onClick={() => setBackupOpen(true)} className="btn-ghost w-full justify-between text-xs">
