@@ -80,6 +80,9 @@ import { StatRadar } from './components/StatRadar';
 import { RankEmblem, tierForLevel } from './components/RankEmblem';
 import { BootSequence } from './components/BootSequence';
 import { CountUp, RingGauge, Sparkline } from './components/Widgets';
+import { SmartPlanModule } from './components/SmartPlanModule';
+import { OverviewPlanPanel } from './components/OverviewPlanPanel';
+import { WeatherStrip } from './components/WeatherStrip';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview', icon: Home },
@@ -749,6 +752,14 @@ export default function App() {
           )}
 
           {section === 'today' && (
+            <>
+            <SmartPlanModule
+              balance={computeWalletBalance(archive.wallet)}
+              planHistory={archive.planHistory ?? {}}
+              subjects={archive.subjects}
+              onUpdatePlanHistory={(planHistory) => setArchive((prev) => ({ ...prev, planHistory }))}
+              onNotify={pushToast}
+            />
             <TodayView
               entries={archive.dailyEntries}
               selectedDate={selectedDate}
@@ -774,6 +785,7 @@ export default function App() {
               }}
               onNotify={pushToast}
             />
+            </>
           )}
 
           {section === 'physical' && (
@@ -1180,6 +1192,14 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
           </RingGauge>
         </button>
       </section>
+
+      <WeatherStrip />
+
+      <OverviewPlanPanel
+        planHistory={archive.planHistory ?? {}}
+        balance={computeWalletBalance(archive.wallet)}
+        onOpen={() => onNavigate('today')}
+      />
 
       {/* Life Activity Calendar Heatmap */}
       <CalendarHeatmap

@@ -1,0 +1,18 @@
+/* Decorative illustration banner. Colours come from the active theme. */
+.hb-root { position: relative; width: 100%; height: 120px; overflow: hidden; border: 1px solid var(--border-subtle); background: linear-gradient(180deg, var(--sky-top, var(--bg-elevated)), var(--sky-bottom, var(--bg-surface))); }
+.hb-svg { display: block; width: 100%; height: 100%; }
+.hb-day { --sky-top: var(--bg-elevated); --sky-bottom: var(--bg-surface); }
+.hb-night { --sky-top: var(--bg-app); --sky-bottom: var(--bg-elevated); }
+.hb-sky-top { stop-color: var(--sky-top, var(--bg-elevated)); }
+.hb-sky-bottom { stop-color: var(--sky-bottom, var(--bg-surface)); }
+.hb-sun { fill: var(--accent-secondary); }
+.hb-sun-halo { fill: var(--accent-soft); }
+.hb-moon { fill: var(--accent-secondary); }
+.hb-moon-cut { fill: var(--sky-top, var(--bg-elevated)); }
+.hb-stars circle { fill: var(--text-secondary); opacity: 0.7; }
+.hb-hill-back { fill: var(--accent); opacity: 0.25; }
+.hb-hill-front { fill: var(--accent); opacity: 0.55; }
+.hb-tree path { fill: var(--success); }
+.hb-icon-badge { position: absolute; top: 8px; left: 8px; display: inline-flex; padding: 6px; color: var(--accent); background: var(--bg-app); border: 1px solid var(--accent); }
+.hb-night .hb-hill-back { fill: var(--accent-secondary); }
+@media (prefers-reduced-motion: reduce) { .hb-stars { animation: none; } }

@@ -1,0 +1,17 @@
+REPLACE STEPS (run from your project root, the folder with package.json)
+
+1. Before extracting, check whether your current src/App.tsx imports any of:
+   MonarchHub, ThroneScene, TrailFX, Atmosphere, SmartDailyPlan.
+   If it does, extracting this zip will break those imports. Stop and tell Claude.
+
+2. Extract this zip into the project root. It replaces the whole src/ folder.
+   It does NOT include package.json or package-lock.json, so your TypeScript version is kept.
+
+3. Delete src/components/PlanSummaryCard.tsx and PlanSummaryCard.css if they still exist.
+   (Extracting does not remove files.)
+
+4. Test:
+     npm ci
+     npm run build
+
+5. Commit on a NEW branch (for example smart-plan), push, and open a pull request.
