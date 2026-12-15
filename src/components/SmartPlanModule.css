@@ -1,0 +1,431 @@
+/* Smart Daily Plan — command-center look. Uses the app's theme tokens so every theme still applies. */
+
+.sp-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 16px 28px;
+  margin-bottom: 24px;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  background:
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 28px 100%,
+    var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--accent);
+  box-shadow: var(--accent-glow);
+  overflow: hidden;
+}
+
+.sp-root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 3px, rgba(0, 0, 0, 0.18) 3px 4px);
+  opacity: var(--scan-opacity);
+}
+
+.sp-root > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Header */
+.sp-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.sp-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+.sp-heading {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 6vw, 40px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  text-shadow: 0 0 18px var(--accent-soft);
+}
+
+.sp-window {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sp-badge {
+  padding: 3px 8px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  background: var(--accent-soft);
+}
+
+/* Hero: ring + stat tiles */
+.sp-hero {
+  display: grid;
+  grid-template-columns: minmax(150px, 180px) 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.sp-ring-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 180px;
+  aspect-ratio: 1;
+  justify-self: center;
+}
+
+.sp-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.sp-ring-track,
+.sp-ring-value {
+  fill: none;
+  stroke-width: 10;
+}
+
+.sp-ring-track {
+  stroke: var(--heat-0);
+}
+
+.sp-ring-value {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px var(--accent-soft));
+  transition: stroke-dashoffset 600ms ease;
+}
+
+.sp-ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sp-ring-label strong {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.sp-ring-label span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.sp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+
+.sp-stat:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.sp-stat-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--accent-secondary);
+}
+
+.sp-stat strong {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.sp-stat-foot {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.sp-bar {
+  height: 6px;
+  background: var(--heat-0);
+  overflow: hidden;
+}
+
+.sp-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-secondary));
+  transition: width 500ms ease;
+}
+
+/* Weather + money panels sit side by side on wide screens */
+.sp-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Rollover panel */
+.sp-rollover {
+  padding: 12px;
+  border: 1px dashed var(--danger);
+  background: rgba(255, 77, 94, 0.06);
+}
+
+.sp-rollover-title {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--danger);
+}
+
+.sp-rollover-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+/* Timeline */
+.sp-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-block {
+  display: grid;
+  grid-template-columns: 56px 22px 1fr;
+  gap: 8px;
+  align-items: stretch;
+  --kind: var(--text-muted);
+}
+
+.sp-block.sp-kind-study { --kind: var(--accent); }
+.sp-block.sp-kind-walk,
+.sp-block.sp-kind-workout { --kind: var(--success); }
+.sp-block.sp-kind-growth { --kind: var(--accent-secondary); }
+.sp-block.sp-kind-revision { --kind: var(--accent); }
+.sp-block.sp-kind-routine,
+.sp-block.sp-kind-wind-down { --kind: var(--text-muted); }
+
+.sp-time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.sp-time-end {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.sp-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.sp-rail::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border-subtle);
+}
+
+.sp-node {
+  position: relative;
+  margin-top: 14px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--kind);
+  box-shadow: 0 0 10px var(--kind);
+  z-index: 1;
+}
+
+.sp-block.is-done .sp-node {
+  background: var(--bg-app);
+  border: 2px solid var(--kind);
+  box-shadow: none;
+}
+
+.sp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--kind);
+  transition: transform 140ms ease, background 140ms ease, box-shadow 140ms ease;
+}
+
+.sp-card:hover,
+.sp-card:focus-visible {
+  transform: translateX(3px);
+  background: var(--bg-subtle);
+  box-shadow: 0 0 18px var(--accent-soft);
+  outline: none;
+}
+
+.sp-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sp-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--kind);
+}
+
+.sp-live {
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-contrast);
+  background: var(--kind);
+  animation: sp-pulse 1.4s ease-in-out infinite;
+}
+
+.sp-dur {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.sp-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  letter-spacing: 0.02em;
+  color: var(--text-primary);
+}
+
+.sp-desc {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.sp-check {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.sp-block.is-done .sp-card {
+  opacity: 0.55;
+}
+
+.sp-block.is-done .sp-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--kind);
+}
+
+.sp-block.is-done .sp-check {
+  color: var(--kind);
+}
+
+.sp-block.is-now .sp-card {
+  border-color: var(--kind);
+  box-shadow: 0 0 22px var(--accent-soft);
+}
+
+/* Rollover cards reuse the same card, inside a list */
+.sp-rollover-list .sp-block {
+  grid-template-columns: 56px 22px 1fr;
+}
+
+@keyframes sp-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+/* Phone width: no horizontal scroll, timeline keeps its rail */
+@media (max-width: 520px) {
+  .sp-root {
+    padding: 16px 16px 24px;
+  }
+
+  .sp-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-block {
+    grid-template-columns: 46px 16px 1fr;
+    gap: 6px;
+  }
+
+  .sp-title {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-card,
+  .sp-stat,
+  .sp-ring-value,
+  .sp-bar span {
+    transition: none;
+  }
+
+  .sp-live {
+    animation: none;
+  }
+}

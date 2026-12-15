@@ -1,0 +1,12 @@
+/* Wallet card: balance, reward icons and one status badge. */
+.mf-root { padding: 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-left: 3px solid var(--accent-secondary); color: var(--text-primary); min-width: 0; }
+.mf-top { display: flex; align-items: center; gap: 8px; color: var(--accent-secondary); }
+.mf-balance { margin-left: auto; font-family: var(--font-display); font-size: 26px; line-height: 1; color: var(--text-primary); }
+.mf-badge { min-width: 44px; padding: 3px 6px; text-align: center; font-family: var(--font-mono); font-size: 12px; border: 1px solid currentColor; }
+.mf-ok { color: var(--success); }
+.mf-bad { color: var(--danger); }
+.mf-rewards { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.mf-reward { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--border-subtle); color: var(--text-secondary); }
+.mf-reward.is-ok { border: 1px solid var(--success); color: var(--text-primary); }
+.mf-reward span:nth-child(2) { font-family: var(--font-mono); font-size: 13px; }
+.mf-date { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }

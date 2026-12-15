@@ -1,0 +1,27 @@
+SMART PLAN - APPLY STEPS (run from your project root, the folder with package.json)
+
+1. Extract this zip into the project root. It only ADDS new files under src/ and
+   adds smart-plan-edits.patch and SMART_PLAN_NOTES.md. It overwrites nothing.
+
+2. Apply the 3-file patch (App.tsx, types.ts, utils/storage.ts):
+     git apply --3way smart-plan-edits.patch
+   or, without git:
+     patch -p1 -i smart-plan-edits.patch
+   If this fails, your App.tsx / types.ts / storage.ts differ from the original
+   v4 project. Do NOT force it. Tell Claude which file failed.
+
+3. Delete the old files if they exist:
+     src/components/PlanSummaryCard.tsx
+     src/components/PlanSummaryCard.css
+
+4. Do NOT commit package.json or package-lock.json from this zip (there are none).
+   Keep your TypeScript version as it is.
+
+5. Test:
+     npm ci
+     npm run build
+
+6. Leave the unrelated files alone (MonarchHub, ThroneScene, TrailFX, Atmosphere,
+   SmartDailyPlan) until you know where they came from.
+
+7. Commit on a NEW branch (for example smart-plan), push, and open a pull request.
