@@ -35,6 +35,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Snowflake,
   Sun,
   Terminal,
   Trash2,
@@ -102,7 +103,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ cl
   { id: 'weeks', label: 'Weekly Review', icon: Layers },
   { id: 'whoami', label: 'Personal Profile', icon: User },
   { id: 'evolution', label: 'Insights', icon: Activity },
-  { id: 'jarvis', label: 'JARVIS', icon: Bot },
+  { id: 'jarvis', label: 'ELSA', icon: Bot },
 ];
 
 const QUICK_TABS: NavSection[] = ['overview', 'today', 'learning', 'wallet'];
@@ -147,6 +148,7 @@ const THEMES: Array<{ id: ThemeMode; label: string; icon: ComponentType<{ classN
   { id: 'abyssal', label: 'Toxic', icon: Sparkles },
   { id: 'calm', label: 'Forest', icon: Moon },
   { id: 'editorial', label: 'Paper', icon: Sun },
+  { id: 'frost', label: 'Frost', icon: Snowflake },
 ];
 
 function parseCommaList(raw: string): string[] {
@@ -170,7 +172,7 @@ export default function App() {
   const [cloudReady, setCloudReady] = useState(false);
   const [syncStatus, setSyncStatus] = useState('Connecting...');
   const [syncError, setSyncError] = useState('');
-  const [section, setSection] = useState<NavSection>('overview');
+  const [section, setSection] = useState<NavSection>('jarvis');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayIso());
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

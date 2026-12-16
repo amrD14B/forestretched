@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import { Activity, ArrowUp, Bot, Check, Cpu, Radio, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { Activity, ArrowUp, BookOpen, Check, Cpu, Dumbbell, ShieldCheck, Snowflake, Target, Trash2, X } from 'lucide-react';
+import { calculateSystemState } from '../utils/leveling';
 import type { ArchiveData, QuestCategory, QuestDifficulty, QuestItem, QuestScope } from '../types';
 
 type Message = { role: 'user' | 'assistant'; text: string };
@@ -68,7 +69,7 @@ export function JarvisAssistant({ archive, accessToken, onUpdateArchive, userId 
       const saved = localStorage.getItem(historyKey);
       if (saved) { const parsed = JSON.parse(saved) as Message[]; if (Array.isArray(parsed)) return parsed.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string').slice(-40); }
     } catch { /* Ignore an invalid local chat history; archive data is unaffected. */ }
-    return [{ role: 'assistant', text: `JARVIS online, ${archive.profile?.name || 'commander'}. I can search your journal, analyze study history, prepare weekly reports, and manage approved archive changes.` }];
+    return [{ role: 'assistant', text: `ELSA online, ${archive.profile?.name || 'commander'}. I can search your journal, analyze study history, prepare weekly reports, and manage approved archive changes.` }];
   });
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -95,7 +96,7 @@ export function JarvisAssistant({ archive, accessToken, onUpdateArchive, userId 
         body: JSON.stringify({ messages: nextMessages, archiveContext, localDate: localDate() }),
       });
       const data = await response.json() as { reply?: string; action?: unknown; error?: string };
-      if (!response.ok || !data.reply) throw new Error(data.error || 'JARVIS could not respond.');
+      if (!response.ok || !data.reply) throw new Error(data.error || 'ELSA could not respond.');
       const assistantMessage: Message = { role: 'assistant', text: data.reply };
       setMessages((current) => [...current, assistantMessage].slice(-14));
       if (validAction(data.action)) setPending({ action: data.action, description: describeAction(data.action, archive) });
@@ -113,7 +114,7 @@ export function JarvisAssistant({ archive, accessToken, onUpdateArchive, userId 
     if (action.type === 'create_quest') {
       const xpReward = Math.max(5, Math.min(500, Math.round(action.xpReward)));
       const quest: QuestItem = {
-        id: id('jarvis_q'), title: action.title.trim(), description: action.description || 'Created with JARVIS.',
+        id: id('jarvis_q'), title: action.title.trim(), description: action.description || 'Created with ELSA.',
         category: action.category, difficulty: action.difficulty, xpReward, scope: action.scope,
         date: action.date, status: 'active', isCustom: true,
       };
@@ -155,64 +156,136 @@ export function JarvisAssistant({ archive, accessToken, onUpdateArchive, userId 
 
   const handleSubmit = (event: FormEvent) => { event.preventDefault(); void sendMessage(input); };
 
+  const liveStats = useMemo(() => {
+    const state = calculateSystemState(archive);
+    const chapters = archive.subjects.flatMap((subject) => subject.chapters);
+    const doneChapters = chapters.filter((chapter) => chapter.status === 'completed').length;
+    const dailyDone = archive.dailyQuests.filter((quest) => quest.status === 'completed').length;
+    const pct = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : 0);
+    return {
+      tiles: [
+        { label: 'Study', value: `${pct(doneChapters, chapters.length)}%`, icon: BookOpen },
+        { label: 'Physical', value: `${pct(state.workoutDaysThisWeek, 7)}%`, icon: Dumbbell },
+        { label: 'Consistency', value: `${state.activeStreakDays}d`, icon: Activity },
+        { label: 'Quests', value: `${dailyDone}/${archive.dailyQuests.length}`, icon: Target },
+      ],
+      intel: archive.dailyQuests.slice(0, 4).map((quest) => ({ title: quest.title, done: quest.status === 'completed' })),
+      intelDone: archive.dailyQuests.slice(0, 4).filter((quest) => quest.status === 'completed').length,
+    };
+  }, [archive]);
+
+  const shell = { background: 'radial-gradient(ellipse at 50% -10%, rgba(60,150,230,.22), transparent 55%), linear-gradient(180deg, #06101c 0%, #030811 100%)', borderColor: 'rgba(90,170,255,.22)' } as const;
+  const panel = { background: 'linear-gradient(180deg, rgba(14,30,52,.72), rgba(6,14,26,.78))', borderColor: 'rgba(110,180,255,.28)', boxShadow: '0 0 0 1px rgba(110,180,255,.05) inset, 0 18px 50px rgba(0,0,0,.35)', backdropFilter: 'blur(10px)' } as const;
+  const quickPrompts = ['What did I study this week?', 'Write a report of my last 7 days.', 'Search my journal for Java.', 'What subjects have I neglected?'];
+
   return (
-    <div className="space-y-5">
-      <section className="relative overflow-hidden rounded-3xl border p-5 sm:p-8" style={{ background: 'radial-gradient(circle at 50% 0%, rgba(44,150,255,.17), transparent 42%), var(--bg-surface)', borderColor: 'rgba(77,170,255,.32)' }}>
-        <div className="absolute inset-0 pointer-events-none opacity-30" style={{ backgroundImage: 'linear-gradient(rgba(80,160,255,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(80,160,255,.08) 1px, transparent 1px)', backgroundSize: '34px 34px', maskImage: 'linear-gradient(to bottom, black, transparent)' }} />
-        <div className="relative grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,440px)] items-center">
-          <div className="flex flex-col items-center text-center py-5">
-            <div className="relative grid place-items-center w-36 h-36 sm:w-44 sm:h-44 rounded-full border" style={{ borderColor: 'rgba(77,170,255,.55)', boxShadow: '0 0 45px rgba(40,145,255,.2), inset 0 0 35px rgba(40,145,255,.12)' }}>
-              <div className="absolute inset-3 rounded-full border border-dashed animate-spin" style={{ borderColor: 'rgba(90,180,255,.35)', animationDuration: '24s' }} />
-              <div className="absolute inset-6 rounded-full border" style={{ borderColor: 'rgba(90,180,255,.25)' }} />
-              <div className="grid place-items-center w-20 h-20 rounded-full" style={{ color: '#9bd9ff', background: 'radial-gradient(circle, rgba(50,165,255,.32), rgba(15,50,90,.25))', boxShadow: '0 0 35px rgba(45,160,255,.45)' }}><Bot size={42} strokeWidth={1.3} /></div>
+    <div className="relative rounded-3xl border overflow-hidden p-4 sm:p-6" style={shell}>
+      <div className="pointer-events-none absolute inset-0 opacity-[0.18]" style={{ backgroundImage: 'radial-gradient(rgba(170,215,255,.7) 1px, transparent 1px)', backgroundSize: '26px 26px', maskImage: 'linear-gradient(to bottom, black, transparent 70%)' }} />
+
+      <header className="relative flex items-center gap-4 mb-5">
+        <div className="grid place-items-center w-12 h-12 rounded-full border" style={{ borderColor: 'rgba(120,190,255,.45)', color: '#bfe6ff', background: 'radial-gradient(circle, rgba(70,160,255,.35), rgba(10,30,60,.4))', boxShadow: '0 0 24px rgba(70,160,255,.35)' }}>
+          <Snowflake size={22} strokeWidth={1.5} />
+        </div>
+        <div>
+          <h2 className="font-display text-3xl tracking-[.18em] leading-none" style={{ color: '#e6f4ff' }}>ELSA</h2>
+          <p className="text-[10px] tracking-[.28em] mt-1.5" style={{ color: '#7fb9e6' }}>EXECUTIVE LIFE SYSTEM ASSISTANT</p>
+        </div>
+        <div className="ml-auto text-[10px] font-mono-code tracking-widest" style={{ color: '#8fd3ff' }}>ONLINE · v1.4</div>
+      </header>
+
+      <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="rounded-2xl border flex flex-col min-h-[560px] overflow-hidden" style={panel}>
+          <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: 'rgba(110,180,255,.18)' }}>
+            <div className="flex items-center gap-2 text-xs tracking-widest" style={{ color: '#e6f4ff' }}>
+              <span className="w-2 h-2 rounded-full bg-emerald-400" /> ELSA <span style={{ color: '#4f7aa0' }}>//</span> <span style={{ color: '#77d6aa' }}>ONLINE</span>
             </div>
-            <p className="mt-5 text-[11px] tracking-[.35em] font-mono-code" style={{ color: '#75bdff' }}>FORESTRETCHED INTELLIGENCE</p>
-            <h2 className="font-display text-5xl sm:text-6xl font-bold tracking-[.12em] mt-1">JARVIS</h2>
-            <p className="text-sm mt-2" style={{ color: 'var(--text-secondary)' }}>Your personal operating intelligence</p>
-            <div className="flex items-center gap-2 mt-4 text-[10px] font-mono-code" style={{ color: '#77d6aa' }}><span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" /> ONLINE · TEXT COMMANDS ONLY</div>
+            <button type="button" onClick={() => { const fresh: Message[] = [{ role: 'assistant', text: 'Conversation cleared. Your Forestretched archive has not been changed.' }]; setMessages(fresh); setPending(null); setError(''); }} title="Clear chat" className="p-1.5 rounded-md hover:bg-white/5" style={{ color: '#7fb9e6' }}>
+              <Trash2 size={14} />
+            </button>
           </div>
 
-          <div className="rounded-2xl border overflow-hidden min-h-[480px] flex flex-col" style={{ background: 'rgba(5,12,22,.88)', borderColor: 'rgba(90,170,255,.3)', color: '#eaf4ff', boxShadow: '0 20px 60px rgba(0,0,0,.25)' }}>
-            <div className="flex items-center justify-between px-4 py-3 border-b" style={{ borderColor: 'rgba(90,170,255,.2)', background: 'rgba(50,120,190,.1)' }}>
-              <div className="flex items-center gap-2"><Radio size={15} style={{ color: '#76c5ff' }} /><span className="text-xs font-semibold tracking-widest">JARVIS COMMAND</span></div>
-              <div className="flex items-center gap-3"><button type="button" onClick={() => { const fresh: Message[] = [{ role: 'assistant', text: 'Conversation cleared. Your Forestretched archive has not been changed.' }]; setMessages(fresh); setPending(null); setError(''); }} className="text-[10px] text-slate-400 hover:text-white">CLEAR CHAT</button><span className="text-[10px] text-emerald-300">CONNECTED</span><Activity size={14} className="text-emerald-300" /></div>
-            </div>
-            <div className="flex-1 max-h-[440px] overflow-y-auto p-4 space-y-4">
-              {messages.map((message, index) => <div key={`${index}-${message.role}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className="max-w-[92%] rounded-2xl px-3.5 py-3 text-sm leading-relaxed whitespace-pre-wrap" style={message.role === 'user' ? { background: 'rgba(45,125,205,.32)', border: '1px solid rgba(90,170,255,.25)' } : { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.08)' }}>
-                  {message.role === 'assistant' && <div className="flex items-center gap-1.5 text-[10px] tracking-widest mb-2" style={{ color: '#82c9ff' }}><Sparkles size={12} /> JARVIS</div>}{message.text}
+          <div className="flex-1 overflow-y-auto p-5 space-y-4 max-h-[460px]">
+            {messages.map((message, index) => (
+              <div key={`${index}-${message.role}`} className={`flex items-end gap-2 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                {message.role === 'assistant' && <div className="shrink-0 grid place-items-center w-8 h-8 rounded-full border" style={{ borderColor: 'rgba(120,190,255,.35)', color: '#bfe6ff' }}><Snowflake size={14} /></div>}
+                <div className="max-w-[82%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap" style={message.role === 'user' ? { background: 'rgba(60,130,210,.28)', border: '1px solid rgba(120,190,255,.3)', color: '#eaf4ff' } : { background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)', color: '#dbe9f7' }}>
+                  {message.text}
                 </div>
-              </div>)}
-              {busy && <div className="flex items-center gap-2 text-xs text-blue-200"><span className="flex gap-1"><i className="w-1.5 h-1.5 rounded-full bg-blue-300 animate-bounce"/><i className="w-1.5 h-1.5 rounded-full bg-blue-300 animate-bounce [animation-delay:120ms]"/><i className="w-1.5 h-1.5 rounded-full bg-blue-300 animate-bounce [animation-delay:240ms]"/></span> JARVIS is processing...</div>}
-              <div ref={bottomRef} />
-            </div>
-            {pending && <div className="mx-3 mb-3 rounded-xl border p-3" style={{ background: 'rgba(30,95,150,.18)', borderColor: 'rgba(100,180,255,.45)' }}>
-              <div className="text-[10px] tracking-widest text-sky-200 mb-2">ACTION PROPOSAL · REVIEW BEFORE SAVING</div>
-              <p className="text-sm">{pending.description}</p>
-              <div className="flex gap-2 mt-3"><button type="button" onClick={confirmAction} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: '#83caff', color: '#071522' }}><Check size={14}/> Confirm & save</button><button type="button" onClick={() => setPending(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs border border-white/20"><X size={14}/> Cancel</button></div>
-            </div>}
-            {error && <div className="mx-3 mb-2 rounded-lg px-3 py-2 text-xs text-rose-200 bg-rose-950/50">{error}</div>}
-            <form onSubmit={handleSubmit} className="p-3 border-t" style={{ borderColor: 'rgba(90,170,255,.2)' }}>
-              <div className="flex items-center gap-2 rounded-xl border px-2 py-1.5" style={{ borderColor: 'rgba(110,180,255,.4)', background: 'rgba(255,255,255,.04)' }}>
-                <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type a command for JARVIS..." className="min-w-0 flex-1 bg-transparent outline-none text-sm px-2 py-2 placeholder:text-slate-400" style={{ color: '#f3f8ff' }} disabled={busy} />
-                <button type="submit" disabled={busy || !input.trim()} title="Send command" className="p-2 rounded-lg disabled:opacity-30" style={{ color: '#071522', background: '#83caff' }}><ArrowUp size={17}/></button>
+                {message.role === 'user' && <div className="shrink-0 grid place-items-center w-8 h-8 rounded-full border" style={{ borderColor: 'rgba(120,190,255,.35)', color: '#bfe6ff' }}><Cpu size={14} /></div>}
               </div>
-              <div className="flex items-center justify-between mt-2 px-1 text-[9px] text-slate-400"><span className="inline-flex items-center gap-1"><ShieldCheck size={11}/> Private session · confirmation required</span><span className="inline-flex items-center gap-1"><Cpu size={11}/> Gemini AI</span></div>
-            </form>
+            ))}
+            {busy && <div className="flex items-center gap-2 text-xs" style={{ color: '#9fd4ff' }}><span className="flex gap-1"><i className="w-1.5 h-1.5 rounded-full bg-sky-300 animate-bounce" /><i className="w-1.5 h-1.5 rounded-full bg-sky-300 animate-bounce [animation-delay:120ms]" /><i className="w-1.5 h-1.5 rounded-full bg-sky-300 animate-bounce [animation-delay:240ms]" /></span> ELSA is processing...</div>}
           </div>
-        </div>
-      </section>
-      <div className="rounded-xl border p-4" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
-        <p className="text-[10px] tracking-widest mb-3" style={{ color: 'var(--text-muted)' }}>TRY A COMMAND</p>
-        <div className="flex flex-wrap gap-2">
-          {["What did I study this week?", "Write a report of my last 7 days.", "Search my journal for Java.", "What subjects have I neglected?"].map((prompt) => <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={busy} className="rounded-full border px-3 py-2 text-xs disabled:opacity-40" style={{ borderColor: 'rgba(90,170,255,.3)', color: 'var(--text-secondary)' }}>{prompt}</button>)}
-        </div>
-        <p className="text-[10px] mt-3" style={{ color: 'var(--text-muted)' }}>Conversation history is stored locally in this browser, separately for each signed-in account.</p>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-xl border p-4" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}><div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}><Cpu size={14}/> ARCHIVE ACCESS</div><p className="font-display text-2xl mt-2">CONNECTED</p><p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>Quests, journal, study logs and plans</p></div>
-        <div className="rounded-xl border p-4" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}><div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}><ShieldCheck size={14}/> ACTION SAFETY</div><p className="font-display text-2xl mt-2">CONFIRM FIRST</p><p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>JARVIS proposes; you approve before data changes</p></div>
-        <div className="rounded-xl border p-4" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}><div className="flex items-center gap-2 text-xs" style={{ color: 'var(--text-muted)' }}><Check size={14}/> COMMANDS</div><p className="font-display text-2xl mt-2">WRITE ENABLED</p><p className="text-xs mt-1" style={{ color: 'var(--text-secondary)' }}>Create quests, journal entries and move plan tasks</p></div>
+
+          {pending && (
+            <div className="mx-4 mb-3 rounded-xl border p-3" style={{ background: 'rgba(30,95,150,.18)', borderColor: 'rgba(100,180,255,.45)' }}>
+              <div className="text-[10px] tracking-widest mb-2" style={{ color: '#bfe6ff' }}>ACTION PROPOSAL · REVIEW BEFORE SAVING</div>
+              <p className="text-sm" style={{ color: '#eaf4ff' }}>{pending.description}</p>
+              <div className="flex gap-2 mt-3">
+                <button type="button" onClick={confirmAction} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold" style={{ background: '#83caff', color: '#071522' }}><Check size={14} /> Confirm & save</button>
+                <button type="button" onClick={() => setPending(null)} className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs border border-white/20" style={{ color: '#dbe9f7' }}><X size={14} /> Cancel</button>
+              </div>
+            </div>
+          )}
+          {error && <div className="mx-4 mb-2 rounded-lg px-3 py-2 text-xs text-rose-200 bg-rose-950/50">{error}</div>}
+
+          <form onSubmit={handleSubmit} className="p-4 border-t" style={{ borderColor: 'rgba(110,180,255,.18)' }}>
+            <div className="flex items-center gap-2 rounded-2xl border px-3 py-1.5" style={{ borderColor: 'rgba(120,190,255,.35)', background: 'rgba(255,255,255,.03)' }}>
+              <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Ask ELSA anything..." className="min-w-0 flex-1 bg-transparent outline-none text-sm px-2 py-2 placeholder:text-slate-500" style={{ color: '#f3f8ff' }} disabled={busy} />
+              <button type="submit" disabled={busy || !input.trim()} title="Send" className="p-2 rounded-xl disabled:opacity-30" style={{ color: '#071522', background: '#83caff' }}><ArrowUp size={17} /></button>
+            </div>
+            <div className="flex items-center justify-between mt-2 px-1 text-[10px]" style={{ color: '#5f86a8' }}>
+              <span className="inline-flex items-center gap-1"><ShieldCheck size={11} /> Private session · confirmation required</span>
+              <span className="inline-flex items-center gap-1"><Cpu size={11} /> Gemini AI</span>
+            </div>
+          </form>
+        </section>
+
+        <aside className="flex flex-col gap-4">
+          <div className="rounded-2xl border p-4" style={panel}>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs tracking-widest" style={{ color: '#e6f4ff' }}>SYSTEM OVERVIEW</p>
+              <span className="text-[10px] tracking-widest" style={{ color: '#77d6aa' }}>● ONLINE</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {liveStats.tiles.map(({ label, value, icon: Icon }) => (
+                <div key={label} className="rounded-xl border p-3 text-center" style={{ borderColor: 'rgba(110,180,255,.2)', background: 'rgba(255,255,255,.02)' }}>
+                  <Icon size={16} className="mx-auto" style={{ color: '#8fd3ff' }} />
+                  <p className="font-display text-xl mt-1.5" style={{ color: '#eaf4ff' }}>{value}</p>
+                  <p className="text-[10px] tracking-widest mt-0.5" style={{ color: '#7fb9e6' }}>{label.toUpperCase()}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border p-4" style={panel}>
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs tracking-widest" style={{ color: '#e6f4ff' }}>TODAY'S INTEL</p>
+              <span className="text-[10px]" style={{ color: '#7fb9e6' }}>{liveStats.intelDone} / {liveStats.intel.length}</span>
+            </div>
+            {liveStats.intel.length === 0 && <p className="text-xs" style={{ color: '#7fb9e6' }}>No quests for today yet.</p>}
+            <ul className="space-y-2.5">
+              {liveStats.intel.map((item) => (
+                <li key={item.title} className="flex items-start gap-2.5 text-xs" style={{ color: item.done ? '#9fd4ff' : '#cfe4f7' }}>
+                  <span className="mt-0.5 grid place-items-center w-3.5 h-3.5 rounded-sm border shrink-0" style={{ borderColor: 'rgba(120,190,255,.5)', background: item.done ? 'rgba(120,190,255,.45)' : 'transparent' }}>
+                    {item.done && <Check size={10} />}
+                  </span>
+                  <span className={item.done ? 'line-through opacity-70' : ''}>{item.title}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border p-4" style={panel}>
+            <p className="text-xs tracking-widest mb-3" style={{ color: '#e6f4ff' }}>TRY A COMMAND</p>
+            <div className="flex flex-col gap-2">
+              {quickPrompts.map((prompt) => (
+                <button key={prompt} type="button" onClick={() => void sendMessage(prompt)} disabled={busy} className="text-left rounded-xl border px-3 py-2 text-xs disabled:opacity-40 hover:bg-white/5" style={{ borderColor: 'rgba(110,180,255,.22)', color: '#cfe4f7' }}>{prompt}</button>
+              ))}
+            </div>
+            <p className="text-[10px] mt-3" style={{ color: '#5f86a8' }}>Conversation history is stored locally in this browser, separately for each signed-in account.</p>
+          </div>
+        </aside>
       </div>
     </div>
   );

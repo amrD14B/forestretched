@@ -2997,3 +2997,152 @@ body::after {
   display: none !important;
   content: none !important;
 }
+
+/* ==========================================================================
+   FROST — ELSA night-glass theme (frosted blue, translucent panels, snowflake)
+   ========================================================================== */
+[data-theme='frost'] {
+  --bg-app: #030811;
+  --bg-surface: rgba(10, 24, 42, 0.78);
+  --bg-elevated: rgba(16, 36, 62, 0.86);
+  --bg-subtle: rgba(120, 190, 255, 0.06);
+  --border-subtle: rgba(120, 190, 255, 0.2);
+  --border-strong: #83caff;
+  --text-primary: #eaf4ff;
+  --text-secondary: #a9c8e6;
+  --text-muted: #5f86a8;
+  --accent: #83caff;
+  --accent-secondary: #bfe6ff;
+  --accent-soft: rgba(131, 202, 255, 0.16);
+  --accent-glow: 0 0 22px rgba(90, 170, 255, 0.35);
+  --accent-contrast: #071522;
+  --danger: #ff8fa0;
+  --success: #77d6aa;
+  --shadow-hard: rgba(0, 0, 0, 0.55);
+  --grid-line: rgba(120, 190, 255, 0.05);
+  --scan-opacity: 0.25;
+  --font-display: 'Big Shoulders Display', 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  --font-body: 'Barlow', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --heat-0: rgba(120, 190, 255, 0.07);
+  --heat-1: rgba(90, 170, 255, 0.3);
+  --heat-2: rgba(90, 170, 255, 0.6);
+  --heat-3: #bfe6ff;
+}
+
+[data-theme='frost'] body {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(60, 150, 230, 0.2), transparent 55%),
+    linear-gradient(180deg, #06101c 0%, #030811 100%);
+}
+
+/* Frost — Overview dashboard: glass panels, frosted hero, snowflake motif */
+[data-theme='frost'] .home-welcome,
+[data-theme='frost'] .home-stat-card,
+[data-theme='frost'] .home-panel {
+  background: linear-gradient(180deg, rgba(14, 30, 52, 0.72), rgba(6, 14, 26, 0.8)) !important;
+  border-color: rgba(120, 190, 255, 0.24) !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(120, 190, 255, 0.05);
+  backdrop-filter: blur(10px);
+}
+[data-theme='frost'] .home-welcome {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(140, 210, 255, 0.22), transparent 45%),
+    linear-gradient(120deg, rgba(20, 44, 78, 0.9), rgba(6, 14, 26, 0.85)) !important;
+}
+[data-theme='frost'] .home-welcome::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  background-image: radial-gradient(rgba(190, 230, 255, 0.8) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to left, black, transparent 70%);
+}
+[data-theme='frost'] .home-welcome h1,
+[data-theme='frost'] .home-stat-card strong,
+[data-theme='frost'] .home-panel h2 {
+  color: #eaf4ff;
+}
+[data-theme='frost'] .home-eyebrow { color: #7fb9e6 !important; }
+[data-theme='frost'] .home-primary-action {
+  background: #83caff !important;
+  color: #071522 !important;
+  box-shadow: 0 0 22px rgba(90, 170, 255, 0.35);
+}
+[data-theme='frost'] .home-secondary-action {
+  border-color: rgba(120, 190, 255, 0.35) !important;
+  color: #cfe4f7 !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+[data-theme='frost'] .home-stat-icon { color: #bfe6ff; border-color: rgba(120, 190, 255, 0.35); }
+[data-theme='frost'] .home-budget-track i,
+[data-theme='frost'] .home-task-track i {
+  background: linear-gradient(90deg, #5aa9ff, #bfe6ff) !important;
+  box-shadow: 0 0 12px rgba(120, 200, 255, 0.5);
+}
+
+/* Frost — sidebar: frosted rail, glass nav items, blue active state */
+[data-theme='frost'] .rail {
+  background: linear-gradient(180deg, rgba(10, 24, 42, 0.92), rgba(3, 8, 17, 0.96)) !important;
+  border-color: rgba(120, 190, 255, 0.2) !important;
+  backdrop-filter: blur(14px);
+}
+[data-theme='frost'] .wordmark .w-top,
+[data-theme='frost'] .wordmark .w-bot {
+  color: #eaf4ff;
+  text-shadow: 0 0 18px rgba(120, 200, 255, 0.35);
+}
+[data-theme='frost'] .workspace-profile,
+[data-theme='frost'] .nav-item {
+  border-radius: 12px;
+}
+[data-theme='frost'] .nav-item[data-active='true'] {
+  background: linear-gradient(90deg, rgba(131, 202, 255, 0.22), rgba(131, 202, 255, 0.04)) !important;
+  color: #eaf4ff !important;
+  box-shadow: inset 2px 0 0 #83caff, 0 0 18px rgba(90, 170, 255, 0.18);
+}
+
+/* Frost — match the ELSA mockup: snowflake emblem in hero, glowing stat cards, sharper nav */
+[data-theme='frost'] .home-welcome::after {
+  content: '';
+  position: absolute;
+  right: 36px;
+  top: 50%;
+  width: 150px;
+  height: 150px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='%23bfe6ff' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M50 6v88M6 50h88M19 19l62 62M81 19L19 81'/%3E%3Cpath d='M50 22l-7-7M50 22l7-7M50 78l-7 7M50 78l7 7M22 50l-7-7M22 50l-7 7M78 50l7-7M78 50l7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 14px rgba(120, 200, 255, 0.55));
+}
+[data-theme='frost'] .home-stat-card {
+  position: relative;
+  overflow: hidden;
+}
+[data-theme='frost'] .home-stat-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #83caff 50%, transparent);
+  box-shadow: 0 0 12px rgba(131, 202, 255, 0.6);
+  opacity: 0.85;
+}
+[data-theme='frost'] .home-stat-card strong {
+  font-size: 2.1rem;
+  text-shadow: 0 0 18px rgba(120, 200, 255, 0.35);
+}
+[data-theme='frost'] .home-welcome h1 {
+  text-shadow: 0 0 24px rgba(120, 200, 255, 0.35);
+}
+[data-theme='frost'] .rail .nav-item {
+  padding-top: 0.7rem;
+  padding-bottom: 0.7rem;
+}

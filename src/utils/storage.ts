@@ -17,7 +17,7 @@ const LEGACY_KEYS = ['forestretched_personal_archive_v3', 'forestretched_persona
 export const ESTIMATED_QUOTA_KB = 5120;
 
 function normalizeTheme(theme: unknown): ThemeMode {
-  if (theme === 'hologram' || theme === 'abyssal' || theme === 'calm' || theme === 'editorial') {
+  if (theme === 'hologram' || theme === 'abyssal' || theme === 'calm' || theme === 'editorial' || theme === 'frost') {
     return theme;
   }
   return 'hologram';

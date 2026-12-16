@@ -1,6 +1,6 @@
 import type { PlanDay as SmartPlanDay } from './utils/smartPlan';
 
-export type ThemeMode = 'hologram' | 'abyssal' | 'calm' | 'editorial';
+export type ThemeMode = 'hologram' | 'abyssal' | 'calm' | 'editorial' | 'frost';
 
 export type NavSection =
   | 'overview'
