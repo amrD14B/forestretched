@@ -95,7 +95,13 @@ export function JarvisAssistant({ archive, accessToken, onUpdateArchive, userId 
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${accessToken}` },
         body: JSON.stringify({ messages: nextMessages, archiveContext, localDate: localDate() }),
       });
-      const data = await response.json() as { reply?: string; action?: unknown; error?: string };
+      const raw = await response.text();
+      let data: { reply?: string; action?: unknown; error?: string } = {};
+      try {
+        data = raw ? JSON.parse(raw) : {};
+      } catch {
+        throw new Error('ELSA server is not running. Start it with "npx wrangler dev" in a second terminal, then try again.');
+      }
       if (!response.ok || !data.reply) throw new Error(data.error || 'ELSA could not respond.');
       const assistantMessage: Message = { role: 'assistant', text: data.reply };
       setMessages((current) => [...current, assistantMessage].slice(-14));
