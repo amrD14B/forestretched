@@ -134,8 +134,8 @@ export function createInitialArchive(): ArchiveData {
     questHistory: [],
     wallet: {
       currency: 'CNY',
-      openingBalance: 3333,
-      monthlyBudget: 0,
+      openingBalance: 3000,
+      monthlyBudget: 850,
       transactions: [],
     },
     dailyEntries: [],

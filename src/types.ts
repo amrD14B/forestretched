@@ -1,3 +1,5 @@
+import type { PlanDay as SmartPlanDay } from './utils/smartPlan';
+
 export type ThemeMode = 'hologram' | 'abyssal' | 'calm' | 'editorial';
 
 export type NavSection =
@@ -11,7 +13,8 @@ export type NavSection =
   | 'memories'
   | 'weeks'
   | 'whoami'
-  | 'evolution';
+  | 'evolution'
+  | 'plan';
 
 export interface DailyEntry {
   id: string;
@@ -234,14 +237,111 @@ export interface MemoryItem {
   updatedAt: string;
 }
 
+/* ================= MONARCH / GAME LAYER ================= */
+export interface GameState {
+  /** Unlocked skill-tree node ids. */
+  skills: string[];
+  /** chestId -> item id that dropped ('essence' when the collection was complete). */
+  loot: Record<string, string>;
+  /** Gate ids whose reward chest the player has claimed. */
+  claimedGates: string[];
+  /** Custom names given to shadow soldiers, keyed by shadow id. */
+  shadowNames: Record<string, string>;
+  equipped: { trail?: string; frame?: string; hall?: string };
+  /** Last boss damage the player has already watched land, per gate id. */
+  gateSeen: Record<string, number>;
+}
+
+/* ================= SMART DAILY PLAN ================= */
+export type PlanTaskKind = 'study' | 'review' | 'workout' | 'walk' | 'budget' | 'bonus';
+export type PlanAuto = 'food_cap' | 'log_expenses' | 'no_spend' | 'recharge' | 'bike' | 'phone';
+
+export interface PlanTask {
+  id: string;
+  kind: PlanTaskKind;
+  title: string;
+  detail: string;
+  /** HH:MM start, or empty for all-day tasks. */
+  start: string;
+  minutes: number;
+  /** Failing a required task can trigger the penalty. */
+  required: boolean;
+  subjectId?: string;
+  topicId?: string;
+  /** Automatically verified from the wallet instead of ticked by hand. */
+  auto?: PlanAuto;
+  /** Money logged when this task is completed (recharge, bike, phone). */
+  logAmount?: number;
+  done: boolean;
+  doneAt?: string;
+  note?: string;
+}
+
+export interface PlanDay {
+  date: string;
+  generatedAt: string;
+  rainNote?: string;
+  tasks: PlanTask[];
+}
+
+export interface PlanReward {
+  id: string;
+  name: string;
+  cost: number;
+  /** Money deliberately set aside for this purchase; does not imply ownership. */
+  savedAmount?: number;
+  targetDate?: string;
+  claimedOn?: string;
+}
+
+export interface PlanSettings {
+  wake: string;
+  sleep: string;
+  studyHours: number;
+  foodCap: number;
+  location?: { name: string; lat: number; lon: number };
+  /** 'study' = only the study blocks are must-do; 'all' = every non-auto task. */
+  penaltyScope: 'study' | 'all';
+  penaltyPerMiss: number;
+  penaltyDailyCap: number;
+  rewards: PlanReward[];
+}
+
+export interface PenaltyEntry {
+  date: string;
+  missed: string[];
+  deleted: number;
+  note?: string;
+}
+
+export interface PlanState {
+  startDate: string;
+  settings: PlanSettings;
+  /** topicId -> done override (falls back to the syllabus default). */
+  progress: Record<string, boolean>;
+  /** topicId -> date it was finished through the plan. */
+  doneOn: Record<string, string>;
+  days: Record<string, PlanDay>;
+  noSpendDays: string[];
+  penaltyArmed: boolean;
+  penaltyArmedOn?: string;
+  /** A disarm request takes effect after the next midnight judgement. */
+  disarmRequestedOn?: string;
+  processedDates: string[];
+  penaltyLog: PenaltyEntry[];
+  /** Photo ids queued to be shown dissolving, then deleted. */
+  pendingDeletions: string[];
+}
+
 /* ================= ROOT ARCHIVE ================= */
-import type { PlanDay } from './utils/smartPlan';
 
 export interface ArchiveData {
   version: number;
   theme: ThemeMode;
   equippedTitleId?: string;
   coreAuraMode?: 'cyan' | 'violet' | 'emerald' | 'gold';
+  game?: GameState;
+  plan?: PlanState;
   lastQuestDate: string; // YYYY-MM-DD
   profile: PersonalProfile;
   physicalProfile: PhysicalProfile;
@@ -257,20 +357,9 @@ export interface ArchiveData {
   weeks: WeeklyReflection[];
   memories: MemoryItem[];
   /** Smart Daily Plan records keyed by YYYY-MM-DD. Optional so older saves still load. */
-  planHistory?: Record<string, PlanDay>;
-  /** Monarch layer state (skills, loot, gates). Optional so older saves still load. */
-  game?: GameState;
+  planHistory?: Record<string, SmartPlanDay>;
 }
 
-/** Monarch layer state, matching the fields used in utils/game.ts. */
-export interface GameState {
-  skills: string[];
-  loot: Record<string, string>;
-  claimedGates: string[];
-  shadowNames: Record<string, string>;
-  equipped: Record<string, any>;
-  gateSeen: Record<string, any>;
-}
 
 /* ================= LEVELING & STATUS ================= */
 export interface ToastMessage {

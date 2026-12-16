@@ -9,46 +9,34 @@ import {
   Zap,
 } from 'lucide-react';
 import type { ArchiveData, PlayerSystemState } from '../types';
-import { SystemCore3D } from './SystemCore3D';
 
 interface StatusWindowProps {
   archive: ArchiveData;
   system: PlayerSystemState;
   onEquipTitle: (titleId: string) => void;
-  onSelectAura: (aura: 'cyan' | 'violet' | 'emerald' | 'gold') => void;
 }
-
-const AURA_UNLOCKS: Array<{
-  id: 'cyan' | 'violet' | 'emerald' | 'gold';
-  label: string;
-  minLevel: number;
-  swatch: string;
-}> = [
-  { id: 'cyan', label: 'Ember Orange', minLevel: 1, swatch: '#ff5a1f' },
-  { id: 'violet', label: 'Abyssal Violet', minLevel: 2, swatch: '#a78bfa' },
-  { id: 'emerald', label: 'Aether Emerald', minLevel: 5, swatch: '#34d399' },
-  { id: 'gold', label: 'Sovereign Gold', minLevel: 10, swatch: '#f59e0b' },
-];
 
 export const StatusWindow: FC<StatusWindowProps> = ({
   archive,
   system,
   onEquipTitle,
-  onSelectAura,
 }) => {
   return (
     <div className="space-y-6">
       {/* Top Grid: 3D Core + Main Status Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-2">
-          <SystemCore3D system={system} auraMode={archive.coreAuraMode ?? 'cyan'} />
+        <div className="lg:col-span-2 system-frame rounded-2xl p-6 flex flex-col justify-center gap-4">
+          <div className="status-profile-mark"><Award className="w-10 h-10"/></div>
+          <div><p className="ticker">CURRENT RANK</p><h3 className="font-display text-2xl">{system.rank.label}</h3><p className="text-sm" style={{color:'var(--text-muted)'}}>{system.rank.className}</p></div>
+          <div><div className="flex justify-between text-xs mb-2"><span>Level {system.level} progress</span><b>{system.progressPercent}%</b></div><div className="overview-static-track"><i style={{width:`${system.progressPercent}%`}}/></div></div>
+          <div className="status-real-note">Progress is based on recorded activities and completed quests.</div>
         </div>
 
         <section className="lg:col-span-3 system-frame rounded-2xl p-6 flex flex-col justify-between gap-5">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b pb-4" style={{ borderColor: 'var(--border-subtle)' }}>
             <div className="space-y-1.5">
               <span className="text-[11px] font-mono-code uppercase tracking-[0.22em] font-semibold" style={{ color: 'var(--accent)' }}>
-                [ HUNTER STATUS WINDOW ]
+                [ PERSONAL STATUS ]
               </span>
               <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
                 {archive.profile.name || 'Player'}
@@ -146,34 +134,6 @@ export const StatusWindow: FC<StatusWindowProps> = ({
             </div>
           </div>
 
-          {/* 3D Core Aura Cosmetic Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[10px] font-mono-code uppercase" style={{ color: 'var(--text-muted)' }}>
-              Core Aura (Cosmetic Unlock):
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {AURA_UNLOCKS.map((a) => {
-                const unlocked = system.level >= a.minLevel;
-                const active = (archive.coreAuraMode ?? 'cyan') === a.id;
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    disabled={!unlocked}
-                    onClick={() => unlocked && onSelectAura(a.id)}
-                    className="px-2.5 py-1 rounded-lg text-[10px] font-mono-code border inline-flex items-center gap-1.5 disabled:opacity-45"
-                    style={{
-                      borderColor: active ? a.swatch : 'var(--border-subtle)',
-                      backgroundColor: active ? `${a.swatch}22` : 'var(--bg-elevated)',
-                    }}
-                  >
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: a.swatch }} />
-                    {a.label} {!unlocked && `(Lv.${a.minLevel})`}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
         </section>
       </div>
 
