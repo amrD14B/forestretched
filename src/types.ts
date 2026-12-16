@@ -1,3 +1,5 @@
+import type { PlanDay as SmartPlanDay } from './utils/smartPlan';
+
 export type ThemeMode = 'hologram' | 'abyssal' | 'calm' | 'editorial';
 
 export type NavSection =
@@ -332,7 +334,6 @@ export interface PlanState {
 }
 
 /* ================= ROOT ARCHIVE ================= */
-import type { PlanDay } from './utils/smartPlan';
 
 export interface ArchiveData {
   version: number;
@@ -356,20 +357,9 @@ export interface ArchiveData {
   weeks: WeeklyReflection[];
   memories: MemoryItem[];
   /** Smart Daily Plan records keyed by YYYY-MM-DD. Optional so older saves still load. */
-  planHistory?: Record<string, PlanDay>;
-  /** Monarch layer state (skills, loot, gates). Optional so older saves still load. */
-  game?: GameState;
+  planHistory?: Record<string, SmartPlanDay>;
 }
 
-/** Monarch layer state, matching the fields used in utils/game.ts. */
-export interface GameState {
-  skills: string[];
-  loot: Record<string, string>;
-  claimedGates: string[];
-  shadowNames: Record<string, string>;
-  equipped: Record<string, any>;
-  gateSeen: Record<string, any>;
-}
 
 /* ================= LEVELING & STATUS ================= */
 export interface ToastMessage {
