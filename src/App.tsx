@@ -19,6 +19,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  CalendarClock,
   Circle,
   Database,
   Dumbbell,
@@ -64,7 +65,6 @@ import { createInitialArchive } from './data/sampleData';
 import { compressImageFile } from './utils/imageCompression';
 import { calculateSystemState, computeWalletBalance } from './utils/leveling';
 import { rolloverDailyQuestsIfNeeded } from './utils/quests';
-import { SystemCore3D } from './components/SystemCore3D';
 import { StatusWindow } from './components/StatusWindow';
 import { QuestBoard } from './components/QuestBoard';
 import { AcademicModule } from './components/AcademicModule';
@@ -78,21 +78,25 @@ import { BackupModal } from './components/BackupModal';
 import { LevelUpModal } from './components/LevelUpModal';
 import { StatRadar } from './components/StatRadar';
 import { RankEmblem, tierForLevel } from './components/RankEmblem';
-import { BootSequence } from './components/BootSequence';
+import { PlanView } from './components/PlanView';
+import { PenaltyModal } from './components/PenaltyVault';
+import { judgePenalties, needsJudgement } from './utils/penalty';
+import { listPhotoIds } from './utils/photoVault';
 import { CountUp, RingGauge, Sparkline } from './components/Widgets';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview', icon: Home },
-  { id: 'status', label: 'Status', icon: Zap },
+  { id: 'status', label: 'Progress', icon: TrendingUp },
+  { id: 'plan', label: 'My Plan', icon: CalendarClock },
   { id: 'today', label: 'Today', icon: Calendar },
   { id: 'physical', label: 'Physical', icon: Dumbbell },
   { id: 'activity', label: 'Activity', icon: Activity },
   { id: 'learning', label: 'Learning', icon: BookOpen },
   { id: 'wallet', label: 'Wallet', icon: Wallet },
   { id: 'memories', label: 'Memories', icon: ImageIcon },
-  { id: 'weeks', label: 'Weekly Reviews', icon: Layers },
+  { id: 'weeks', label: 'Weekly Review', icon: Layers },
   { id: 'whoami', label: 'Personal Profile', icon: User },
-  { id: 'evolution', label: 'Evolution', icon: TrendingUp },
+  { id: 'evolution', label: 'Insights', icon: Activity },
 ];
 
 const QUICK_TABS: NavSection[] = ['overview', 'today', 'learning', 'wallet'];
@@ -236,6 +240,11 @@ export default function App() {
       }
       void loadUserArchive(data.session);
       setAuthLoading(false);
+    }).catch((error: unknown) => {
+      if (!active) return;
+      setSyncError(error instanceof Error ? error.message : 'Could not connect to authentication service.');
+      setSyncStatus('Authentication error');
+      setAuthLoading(false);
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -299,9 +308,9 @@ export default function App() {
   // Optional "reduce effects" switch (scanlines, grain, motion)
   const [fxOff, setFxOff] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('forestretched_fx_off') === '1';
+      return localStorage.getItem('forestretched_fx_off') !== '0';
     } catch {
-      return false;
+      return true;
     }
   });
   useEffect(() => {
@@ -319,22 +328,43 @@ export default function App() {
     document.documentElement.setAttribute('data-tier', String(tier));
   }, [tier]);
 
-  // One-time boot sequence per browser session
-  const [booting, setBooting] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('forestretched_booted') !== '1';
-    } catch {
-      return true;
-    }
-  });
-  const finishBoot = () => {
-    try {
-      sessionStorage.setItem('forestretched_booted', '1');
-    } catch {
-      /* ignore */
-    }
-    setBooting(false);
-  };
+  useEffect(() => {
+    document.documentElement.setAttribute('data-streak', String(system.activeStreakDays));
+  }, [system.activeStreakDays]);
+
+  // Smart Daily Plan: midnight judgement for the penalty vault
+  const [dayKey, setDayKey] = useState(() => todayIso());
+  useEffect(() => {
+    const id = window.setInterval(() => setDayKey(todayIso()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  const judgingRef = useRef(false);
+  useEffect(() => {
+    const plan = archive.plan;
+    if (!plan || !cloudReady || judgingRef.current) return;
+    if (!needsJudgement(plan, dayKey)) return;
+    judgingRef.current = true;
+    void (async () => {
+      let ids: string[] = [];
+      try {
+        ids = await listPhotoIds();
+      } catch {
+        ids = [];
+      }
+      setArchive((prev) => {
+        if (!prev.plan) return prev;
+        const res = judgePenalties(prev.plan, todayIso(), ids);
+        return res ? { ...prev, plan: res } : prev;
+      });
+      judgingRef.current = false;
+    })();
+  }, [archive.plan, dayKey, cloudReady]);
+
+  const updateArchive = (fn: (a: ArchiveData) => ArchiveData) => setArchive((prev) => fn(prev));
+  const resolvePhoto = (photoId: string) =>
+    setArchive((prev) =>
+      prev.plan ? { ...prev, plan: { ...prev.plan, pendingDeletions: prev.plan.pendingDeletions.filter((x) => x !== photoId) } } : prev,
+    );
 
   // Swipe left/right between sections on phones
   const touchRef = useRef<{ x: number; y: number } | null>(null);
@@ -430,7 +460,15 @@ export default function App() {
   }, []);
 
   if (authLoading) {
-    return <div className="min-h-screen flex items-center justify-center font-mono-code text-xs uppercase tracking-[0.3em]" style={{ color: 'var(--accent)' }}>[ booting system… ]</div>;
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6">
+        <section className="system-frame auth-loading-card">
+          <p className="ticker">FORESTRETCHED</p>
+          <h1>Connecting to your account</h1>
+          <p>Please wait while your sign-in session is checked.</p>
+        </section>
+      </main>
+    );
   }
 
   if (!session) {
@@ -439,11 +477,28 @@ export default function App() {
 
   if (!cloudReady) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 p-6 text-center">
-        <p>Preparing your cloud archive...</p>
-        {syncError && <p className="text-sm text-red-400">{syncError}</p>}
-        <button className="btn-ghost" onClick={() => supabase.auth.signOut()}>Sign out</button>
-      </div>
+      <main className="startup-screen">
+        <section className="startup-card">
+          <div className="startup-mark"><LeafMark /></div>
+          <p className="startup-eyebrow">FORESTRETCHED · PERSONAL ARCHIVE</p>
+          <h1>{syncError ? 'Your archive could not load' : 'Preparing your workspace'}</h1>
+          <p className="startup-description">
+            {syncError
+              ? 'Your sign-in is active, but Forestretched could not retrieve your cloud archive. Your saved cloud data has not been deleted.'
+              : 'Connecting your account and loading your saved entries.'}
+          </p>
+          {syncError && <div className="startup-error" role="alert">{syncError}</div>}
+          <div className="startup-actions">
+            <button className="startup-primary" type="button" onClick={() => window.location.reload()}>
+              {syncError ? 'Try again' : 'Reload workspace'}
+            </button>
+            <button className="startup-secondary" type="button" onClick={() => void supabase.auth.signOut()}>
+              Sign out
+            </button>
+          </div>
+          <span className="startup-footnote">Your archive stays private to your account.</span>
+        </section>
+      </main>
     );
   }
 
@@ -530,49 +585,10 @@ export default function App() {
             </button>
           </div>
 
-          {/* Mini Hunter Status HUD */}
-          <button
-            type="button"
-            onClick={() => {
-              setSection('status');
-              setMobileNavOpen(false);
-            }}
-            className="w-full text-left p-3 border transition space-y-2"
-            style={{
-              backgroundColor: 'var(--bg-elevated)',
-              borderColor: section === 'status' ? 'var(--border-strong)' : 'var(--border-subtle)',
-              boxShadow: '4px 4px 0 var(--shadow-hard)',
-            }}
-          >
-            <div className="flex items-end justify-between text-xs font-mono-code">
-              <span className="flex items-end gap-2">
-                <RankEmblem tier={tier} size={40} />
-                <span className="hud-level">{String(system.level).padStart(2, '0')}</span>
-                <span className="ticker pb-1">LVL</span>
-              </span>
-              <span
-                className="text-[10px] px-1.5 py-0.5 rounded font-semibold"
-                style={{ color: system.rank.color, backgroundColor: `${system.rank.color}1e` }}
-              >
-                {system.rank.label}
-              </span>
-            </div>
-            <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--heat-0)' }}>
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${system.totalXp === 0 ? 0 : Math.max(4, system.progressPercent)}%`,
-                  background: 'linear-gradient(90deg, var(--accent), var(--accent-secondary))',
-                }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-[10px] font-mono-code" style={{ color: 'var(--text-muted)' }}>
-              <span className="truncate">{system.equippedTitle.name}</span>
-              <span>{system.xpIntoLevel}/{system.xpForNextLevel} XP</span>
-            </div>
-          </button>
-
-          <LiveClock />
+          <div className="workspace-profile">
+            <div className="workspace-avatar"><User size={19}/></div>
+            <div><strong>{archive.profile.name || 'Your workspace'}</strong><span>Personal life archive</span></div>
+          </div>
 
           <button
             type="button"
@@ -586,7 +602,7 @@ export default function App() {
           >
             <span className="inline-flex items-center gap-2">
               <Search className="w-3.5 h-3.5" />
-              Search system...
+              Search your archive...
             </span>
             <kbd className="font-mono-code text-[10px] px-1.5 py-0.5 rounded border" style={{ borderColor: 'var(--border-subtle)' }}>
               ⌘K
@@ -608,7 +624,6 @@ export default function App() {
                   }}
                   className="nav-item"
                 >
-                  <span className="nav-idx">{String(idx + 1).padStart(2, '0')}</span>
                   <Icon className="w-3.5 h-3.5 shrink-0" />
                   <span className="truncate">{item.label}</span>
                 </button>
@@ -646,10 +661,7 @@ export default function App() {
             })}
           </div>
 
-          <button type="button" onClick={() => setFxOff((v) => !v)} className="btn-ghost w-full justify-between text-xs" aria-pressed={!fxOff}>
-            <span>Screen FX</span>
-            <span style={{ color: fxOff ? 'var(--text-muted)' : 'var(--accent)' }}>{fxOff ? 'OFF' : 'ON'}</span>
-          </button>
+
 
           <div className="rounded-xl border p-3 space-y-2 text-xs" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
             <div className="flex items-center justify-between gap-2">
@@ -675,7 +687,7 @@ export default function App() {
 
       {/* Main Content */}
       <main
-        className="flex-1 min-w-0 px-4 sm:px-8 pt-6 pb-28 sm:pt-8 lg:pb-8 max-w-6xl mx-auto w-full"
+        className="app-main flex-1 min-w-0 px-5 sm:px-8 pt-6 pb-28 sm:pt-8 lg:pb-8 max-w-[1500px] mx-auto w-full"
         onTouchStart={(e) => {
           touchRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         }}
@@ -693,27 +705,15 @@ export default function App() {
         }}
       >
         <div key={`wipe-${section}`} className="wipe" aria-hidden="true" />
-        <Ticker
-          items={[
-            `LV.${String(system.level).padStart(2, '0')} ${system.rank.label}`,
-            `${system.totalXp} XP TOTAL`,
-            `${system.activeStreakDays} DAY STREAK`,
-            `${system.studyStreakDays} DAY STUDY STREAK`,
-            `${system.workoutDaysThisWeek}/7 WORKOUT DAYS`,
-            `TITLE: ${system.equippedTitle.name.toUpperCase()}`,
-          ]}
-        />
+
         <header className="masthead">
           <h2 className="masthead-title">
-            <span className="masthead-idx">
-              {String(Math.max(0, NAV_ITEMS.findIndex((n) => n.id === section)) + 1).padStart(2, '0')}
-            </span>
-            {NAV_ITEMS.find((n) => n.id === section)?.label ?? 'Evolution'}
+            {NAV_ITEMS.find((n) => n.id === section)?.label ?? 'Insights'}
           </h2>
           <div className="ticker text-right hidden sm:block leading-relaxed">
             <div>{formatDisplayDate(todayIso())}</div>
             <div style={{ color: 'var(--accent)' }}>
-              LV.{String(system.level).padStart(2, '0')} / {system.rank.label} / {system.totalXp} XP
+              {system.activeStreakDays} DAY STREAK
             </div>
           </div>
         </header>
@@ -741,11 +741,11 @@ export default function App() {
                 const chosen = system.titles.find((t) => t.id === titleId);
                 if (chosen) pushToast(`Equipped Title: "${chosen.name}"`, 'success');
               }}
-              onSelectAura={(coreAuraMode) => {
-                setArchive((prev) => ({ ...prev, coreAuraMode }));
-                pushToast('3D System Core aura updated.', 'info');
-              }}
             />
+          )}
+
+          {section === 'plan' && (
+            <PlanView archive={archive} today={dayKey} onUpdateArchive={updateArchive} onNotify={pushToast} system={system} />
           )}
 
           {section === 'today' && (
@@ -865,15 +865,6 @@ export default function App() {
         </button>
       </nav>
 
-      {booting && (
-        <BootSequence
-          name={archive.profile.name || 'Player'}
-          level={system.level}
-          rank={system.rank.label}
-          onDone={finishBoot}
-        />
-      )}
-
       {/* Global Modals */}
       <SearchModal
         open={searchOpen}
@@ -894,6 +885,10 @@ export default function App() {
         onFactoryReset={handleFactoryReset}
         onNotify={pushToast}
       />
+
+      {archive.plan && archive.plan.pendingDeletions.length > 0 && (
+        <PenaltyModal plan={archive.plan} onResolved={resolvePhoto} />
+      )}
 
       {levelUpEvent && (
         <LevelUpModal
@@ -948,6 +943,9 @@ export default function App() {
    1. OVERVIEW DASHBOARD
    Hierarchy: 3D Core -> Level/Rank -> Main Quest -> Daily Quests -> Academic, Physical, Wallet, Achievements
 ============================================================================ */
+const PiggyBankIcon: FC = () => <Wallet size={18}/>;
+const LeafMark: FC = () => <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M31 7C17 7 8 14 8 25c0 5 4 8 8 8C27 33 33 20 31 7Z" fill="none" stroke="currentColor" strokeWidth="1.7"/><path d="M9 32c5-8 10-12 18-18" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round"/></svg>
+
 interface OverviewDashboardProps {
   archive: ArchiveData;
   system: PlayerSystemState;
@@ -990,205 +988,120 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
     return out;
   }, [archive.activityLogs]);
 
+  const monthKey = today.slice(0, 7);
+  const monthExpenses = archive.wallet.transactions
+    .filter((t) => t.type === 'expense' && t.date.startsWith(monthKey))
+    .reduce((sum, t) => sum + t.amount, 0);
+  const budgetLeft = Math.max(0, archive.wallet.monthlyBudget - monthExpenses);
+  const daysLeft = Math.max(1, new Date(Number(today.slice(0,4)), Number(today.slice(5,7)), 0).getDate() - Number(today.slice(8,10)) + 1);
+  const dailySafeSpend = Math.max(0, Math.min(archive.wallet.monthlyBudget > 0 ? budgetLeft / daysLeft : balance / daysLeft, balance / daysLeft));
+  const latestEntry = archive.dailyEntries.find((entry) => entry.date === today && entry.photoUrl);
+  const todayQuests = archive.dailyQuests.filter((q) => q.status !== 'completed');
+  const purchaseGoals = archive.plan?.settings.rewards ?? [];
+  const completedToday = archive.dailyQuests.filter((q) => q.status === 'completed').length;
+
   return (
-    <div className="space-y-6">
-      {/* Top Hero Grid: 3D Status Core + Level/Rank Telemetry */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-        <div className="lg:col-span-2">
-          <SystemCore3D system={system} auraMode={archive.coreAuraMode ?? 'cyan'} compact />
+    <div className="home-dashboard">
+      <section className="home-welcome">
+        <div className="home-welcome-copy">
+          <p className="home-eyebrow">{formatDisplayDate(today)} <span>·</span> YOUR PERSONAL SPACE</p>
+          <h1>{greeting}, {archive.profile.name || 'Amr'}.</h1>
+          <p>Make today count. Keep your priorities clear and your money intentional.</p>
+          <div className="home-actions">
+            <button type="button" className="home-primary-action" onClick={() => onNavigate('plan')}><CheckCircle2 size={16}/> Open today's plan</button>
+            <button type="button" className="home-secondary-action" onClick={() => onJumpToDay(today)}><Edit3 size={15}/> Add today's memory</button>
+          </div>
         </div>
+        <div className="home-welcome-aside">
+          <div className="home-date-tile"><span>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined,{weekday:'short'}).toUpperCase()}</span><strong>{today.slice(8,10)}</strong><small>{new Date(`${today}T12:00:00`).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</small></div>
+          <div className="home-streak-tile"><Flame size={18}/><div><b>{system.activeStreakDays} days</b><span>Consistency streak</span></div></div>
+        </div>
+      </section>
 
-        <section className="lg:col-span-3 system-frame p-6 flex flex-col justify-between gap-5">
-          <span className="hero-numeral" aria-hidden>{String(system.level).padStart(2, '0')}</span>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="space-y-1">
-              <p className="text-[11px] font-mono-code uppercase tracking-[0.2em]" style={{ color: 'var(--accent)' }}>
-                [ SYSTEM ONLINE · {formatDisplayDate(today).toUpperCase()} ]
-              </p>
-              <h2 className="font-display text-4xl sm:text-5xl leading-none">
-                {greeting},<br />{archive.profile.name || 'Player'}.
-              </h2>
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs font-mono-code">
-                <span
-                  className="px-2 py-0.5 rounded font-semibold border"
-                  style={{
-                    color: system.rank.color,
-                    borderColor: `${system.rank.color}55`,
-                    backgroundColor: `${system.rank.color}18`,
-                  }}
-                >
-                  LV. {String(system.level).padStart(2, '0')} · {system.rank.label} ({system.rank.className.toUpperCase()})
-                </span>
-                <span style={{ color: 'var(--text-secondary)' }}>
-                  &ldquo;{system.equippedTitle.name}&rdquo;
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={() => onNavigate('status')} className="btn-ghost text-xs">
-                Status Window →
-              </button>
-              <button type="button" onClick={() => onJumpToDay(today)} className="btn-primary text-xs">
-                <Edit3 className="w-3.5 h-3.5" /> Today&apos;s Log
-              </button>
-            </div>
-          </div>
-
-          {/* XP Bar */}
-          <div className="space-y-1.5">
-            <div className="flex justify-between text-xs font-mono-code">
-              <span style={{ color: 'var(--text-secondary)' }}>
-                {system.totalXp === 0
-                  ? '0 XP · Begin your journey'
-                  : `${system.xpIntoLevel} / ${system.xpForNextLevel} XP to Level ${system.level + 1}`}
-              </span>
-              <span className="inline-flex items-center gap-1" style={{ color: 'var(--accent)' }}>
-                <Flame className="w-3.5 h-3.5 text-amber-400" />
-                {system.activeStreakDays}d streak
-              </span>
-            </div>
-            <div className="w-full h-2.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-elevated)' }}>
-              <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{
-                  width: `${system.totalXp === 0 ? 0 : Math.max(4, system.progressPercent)}%`,
-                  background: 'linear-gradient(90deg, var(--accent), var(--accent-secondary))',
-                }}
-              />
-            </div>
-          </div>
-
-          {/* Attribute radar + meters */}
-          <div className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-5 items-center">
-            <StatRadar stats={system.stats} />
-            <div className="space-y-2.5">
-              {system.stats.map((st) => {
-                const pct = st.maxForBar > 0 ? Math.min(100, Math.round((st.value / st.maxForBar) * 100)) : 0;
-                return (
-                  <div key={st.code} title={`${st.name}: ${st.sourceSummary}`}>
-                    <div className="flex items-baseline justify-between ticker">
-                      <span style={{ color: 'var(--text-primary)' }}>
-                        {st.code} <span style={{ color: 'var(--text-muted)' }}>· {st.name}</span>
-                      </span>
-                      <span style={{ color: 'var(--accent)' }}>{st.value}</span>
-                    </div>
-                    <div className="w-full h-1.5 overflow-hidden mt-1" style={{ backgroundColor: 'var(--heat-0)' }}>
-                      <div className="h-full" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Main Quest & Daily Quests */}
-      <QuestBoard
-        mainQuest={archive.mainQuest}
-        dailyQuests={archive.dailyQuests}
-        persistentQuests={archive.persistentQuests}
-        questHistory={archive.questHistory}
-        onUpdateMainQuest={onUpdateMainQuest}
-        onUpdateDailyQuests={onUpdateDailyQuests}
-        onUpdatePersistentQuests={onUpdatePersistentQuests}
-        onNotify={onNotify}
-        compactOverview
-      />
-
-      {/* Core Life Pillars: Academic, Physical/Activity, Wallet, Achievements */}
-      <section className="bento grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <button
-          type="button"
-          onClick={() => onNavigate('learning')}
-          className="surface-card surface-card-hover p-5 text-left lg:col-span-2 flex items-center gap-5"
-        >
-          <RingGauge pct={academicPct} size={118}>
-            <span className="font-display text-3xl leading-none" style={{ fontWeight: 900 }}>
-              <CountUp value={academicPct} />%
-            </span>
-          </RingGauge>
-          <div className="space-y-2 min-w-0">
-            <div className="flex items-center gap-2 ticker" style={{ color: 'var(--accent)' }}>
-              <BookOpen className="w-3.5 h-3.5" /> 01 / Academic
-            </div>
-            <p className="font-display text-5xl leading-none font-extrabold">
-              <CountUp value={system.academicCompletion.completedChapters} />/{system.academicCompletion.totalChapters}
-              <span className="text-xs font-mono-code font-normal ml-1.5" style={{ color: 'var(--text-muted)' }}>chapters</span>
-            </p>
-            <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
-              Java · Discrete Math · Probability
-            </p>
-          </div>
+      <section className="home-stat-grid">
+        <button type="button" className="home-stat-card home-money-card" onClick={() => onNavigate('wallet')}>
+          <span className="home-stat-icon"><Wallet size={18}/></span><span className="home-stat-label">AVAILABLE BALANCE</span>
+          <strong>¥{balance.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}</strong>
+          <span className="home-stat-foot">Open wallet <ArrowRight size={13}/></span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('activity')}
-          className="surface-card surface-card-hover p-4 text-left space-y-2"
-        >
-          <div className="flex items-center justify-between ticker" style={{ color: 'var(--accent)' }}>
-            <span>02 / Physical today</span>
-            <Activity className="w-4 h-4" />
-          </div>
-          <p className="font-display text-4xl leading-none font-extrabold">
-            {todayActivity ? `${todayActivity.walkingKm} km` : 'Not logged'}
-          </p>
-          <Sparkline values={walkSeries} />
-          <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
-            {archive.physicalProfile.currentWeightKg} kg → {archive.physicalProfile.targetWeightKg} kg · {system.workoutDaysThisWeek}w/7d
-          </p>
+        <button type="button" className="home-stat-card" onClick={() => onNavigate('wallet')}>
+          <span className="home-stat-icon"><PiggyBankIcon/></span><span className="home-stat-label">SAFE DAILY SPEND</span>
+          <strong>¥{dailySafeSpend.toFixed(0)}</strong><span className="home-stat-foot">Based on remaining budget</span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('wallet')}
-          className="surface-card surface-card-hover p-4 text-left space-y-2"
-        >
-          <div className="flex items-center justify-between ticker" style={{ color: 'var(--accent)' }}>
-            <span>03 / Wallet (CNY)</span>
-            <Wallet className="w-4 h-4" />
-          </div>
-          <p className="font-display text-4xl leading-none font-extrabold">
-            ¥<CountUp value={balance} decimals={2} />
-          </p>
-          <p className="text-[11px] font-mono-code" style={{ color: 'var(--text-secondary)' }}>
-            {archive.wallet.transactions.length} transactions · {archive.wallet.monthlyBudget > 0 ? `Budget ¥${archive.wallet.monthlyBudget}` : 'No budget set'}
-          </p>
+        <button type="button" className="home-stat-card" onClick={() => onNavigate('learning')}>
+          <span className="home-stat-icon"><BookOpen size={18}/></span><span className="home-stat-label">CHAPTERS COMPLETED</span>
+          <strong>{system.academicCompletion.completedChapters}<small> / {system.academicCompletion.totalChapters}</small></strong>
+          <span className="home-stat-foot">Study progress <ArrowRight size={13}/></span>
         </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('status')}
-          className="surface-card surface-card-hover p-4 text-left lg:col-span-4 flex items-center gap-5"
-        >
-          <RankEmblem tier={tierForLevel(system.level)} size={64} />
-          <div className="flex-1 min-w-0 space-y-1">
-            <div className="flex items-center gap-2 ticker" style={{ color: 'var(--accent)' }}>
-              <Award className="w-3.5 h-3.5" /> 04 / Achievements
-            </div>
-            <p className="font-display text-4xl leading-none font-extrabold">
-              <CountUp value={unlockedBadges.length} />/{system.badges.length}
-            </p>
-            <p className="text-[11px] font-mono-code truncate" style={{ color: 'var(--text-secondary)' }}>
-              {unlockedBadges.length > 0 ? unlockedBadges[unlockedBadges.length - 1].name : 'Complete your first quest'}
-            </p>
-          </div>
-          <RingGauge pct={badgePct} size={74}>
-            <span className="ticker" style={{ color: 'var(--text-primary)' }}>{badgePct}%</span>
-          </RingGauge>
+        <button type="button" className="home-stat-card" onClick={() => onNavigate('activity')}>
+          <span className="home-stat-icon"><Activity size={18}/></span><span className="home-stat-label">ACTIVE DAYS THIS WEEK</span>
+          <strong>{system.workoutDaysThisWeek}<small> / 7</small></strong><span className="home-stat-foot">Movement & exercise <ArrowRight size={13}/></span>
         </button>
       </section>
 
-      {/* Life Activity Calendar Heatmap */}
-      <CalendarHeatmap
-        dailyEntries={archive.dailyEntries}
-        activityLogs={archive.activityLogs}
-        studySessions={archive.studySessions}
-        memories={archive.memories}
-        onSelectDate={onJumpToDay}
-      />
+      <section className="home-main-grid">
+        <div className="home-panel home-budget-panel">
+          <div className="home-panel-heading"><div><span className="home-eyebrow">MONEY OVERVIEW</span><h2>Your spending room</h2></div><button type="button" onClick={() => onNavigate('wallet')}>Wallet <ArrowRight size={14}/></button></div>
+          <div className="home-budget-amount"><strong>¥{budgetLeft.toFixed(0)}</strong><span>left in this month's budget</span></div>
+          <div className="home-budget-track"><i style={{width:`${archive.wallet.monthlyBudget > 0 ? Math.min(100,monthExpenses/archive.wallet.monthlyBudget*100) : 0}%`}}/></div>
+          <div className="home-budget-legend"><span><i className="spent"/> Spent ¥{monthExpenses.toFixed(0)}</span><span><i className="remaining"/> Budget ¥{archive.wallet.monthlyBudget.toFixed(0)}</span></div>
+          <div className="home-daily-rule"><div><b>¥{dailySafeSpend.toFixed(0)}</b><span>Suggested daily limit</span></div><p>Calculated from your remaining monthly budget and available balance.</p></div>
+        </div>
+        <div className="home-panel home-tasks-panel">
+          <div className="home-panel-heading"><div><span className="home-eyebrow">TODAY</span><h2>Keep it focused</h2></div><button type="button" onClick={() => onNavigate('plan')}>Full plan <ArrowRight size={14}/></button></div>
+          <div className="home-task-progress"><strong>{completedToday}</strong><span>of {archive.dailyQuests.length} daily tasks completed</span></div>
+          <div className="home-task-track"><i style={{width:`${archive.dailyQuests.length ? completedToday/archive.dailyQuests.length*100 : 0}%`}}/></div>
+          <div className="home-task-list">
+            {todayQuests.slice(0,3).map((quest) => <div key={quest.id}><span className="home-task-dot"/><span>{quest.title}</span></div>)}
+            {todayQuests.length===0 && <p className="home-empty-note">All your daily tasks are complete. Nice work.</p>}
+          </div>
+          <button type="button" className="home-wide-link" onClick={() => onNavigate('plan')}>View and update tasks <ArrowRight size={14}/></button>
+        </div>
+      </section>
+
+      {purchaseGoals.length > 0 && (
+        <section className="home-purchase-section">
+          <div className="home-panel-heading"><div><span className="home-eyebrow">SAVING FOR WHAT MATTERS</span><h2>Your purchase goals</h2></div><button type="button" onClick={() => onNavigate('plan')}>Manage goals <ArrowRight size={14}/></button></div>
+          <div className="home-purchase-grid">
+            {purchaseGoals.slice(0,3).map((goal) => {
+              const saved = Math.max(0,goal.savedAmount ?? 0);
+              const pct = goal.cost > 0 ? Math.min(100,saved/goal.cost*100) : 0;
+              return <button type="button" key={goal.id} className="home-purchase-card" onClick={() => onNavigate('plan')}>
+                <div className="home-purchase-art"><Wallet size={20}/></div>
+                <div className="home-purchase-info"><strong>{goal.name}</strong><span>¥{saved.toFixed(0)} saved of ¥{goal.cost.toFixed(0)}</span><div className="home-feature-track"><i style={{width:`${pct}%`}}/></div></div>
+                <b>{Math.round(pct)}%</b>
+              </button>;
+            })}
+          </div>
+        </section>
+      )}
+
+      <section className="home-bottom-grid">
+        <button type="button" className="home-feature-card home-study-feature" onClick={() => onNavigate('learning')}>
+          <div className="home-feature-top"><span className="home-eyebrow">LEARNING</span><BookOpen size={19}/></div>
+          <h2>Build your knowledge.</h2>
+          <p>{system.academicCompletion.totalChapters ? `${academicPct}% of tracked chapters completed` : 'Add your subjects and chapters to start tracking.'}</p>
+          <div className="home-feature-track"><i style={{width:`${academicPct}%`}}/></div>
+          <span className="home-feature-link">Open study tracker <ArrowRight size={14}/></span>
+        </button>
+        <button type="button" className="home-feature-card home-life-feature" onClick={() => onNavigate('activity')}>
+          <div className="home-feature-top"><span className="home-eyebrow">HEALTH & MOVEMENT</span><Activity size={19}/></div>
+          <h2>Small steps add up.</h2>
+          <p>{todayActivity ? `${todayActivity.walkingKm} km walked today` : 'Log a walk, workout or activity today.'}</p>
+          <Sparkline values={walkSeries}/>
+          <span className="home-feature-link">Open activity log <ArrowRight size={14}/></span>
+        </button>
+        <button type="button" className="home-feature-card home-memory-feature" onClick={() => onJumpToDay(today)}>
+          <div className="home-feature-top"><span className="home-eyebrow">TODAY'S MEMORY</span><ImageIcon size={19}/></div>
+          {latestEntry ? <><img className="home-memory-image" src={latestEntry.photoUrl} alt="Today's memory"/><h2>{latestEntry.title || 'A moment from today'}</h2></> : <><div className="home-memory-placeholder"><ImageIcon size={30}/><span>One photo. One moment. One day.</span></div><h2>Save a moment.</h2></>}
+          <span className="home-feature-link">Open today's journal <ArrowRight size={14}/></span>
+        </button>
+      </section>
+
+      <section className="home-footer-strip">
+        <div><span className="home-eyebrow">YOUR PERSONAL PROGRESS</span><strong>{system.totalXp.toLocaleString()} points recorded</strong><span>Based on completed activities and study sessions.</span></div>
+        <button type="button" onClick={() => onNavigate('weeks')}>Review your week <ArrowRight size={14}/></button>
+      </section>
     </div>
   );
 };

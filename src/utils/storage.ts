@@ -86,6 +86,8 @@ function hydrateAndRollover(parsed: Partial<ArchiveData>): ArchiveData {
     theme: normalizeTheme(parsed.theme),
     equippedTitleId: parsed.equippedTitleId ?? 'awakened',
     coreAuraMode: parsed.coreAuraMode ?? 'cyan',
+    game: parsed.game,
+    plan: parsed.plan,
     lastQuestDate: parsed.lastQuestDate ?? today,
     profile: parsed.profile ? { ...base.profile, ...parsed.profile } : base.profile,
     physicalProfile,
