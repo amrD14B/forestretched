@@ -83,6 +83,9 @@ import { PenaltyModal } from './components/PenaltyVault';
 import { judgePenalties, needsJudgement } from './utils/penalty';
 import { listPhotoIds } from './utils/photoVault';
 import { CountUp, RingGauge, Sparkline } from './components/Widgets';
+import { SmartPlanModule } from './components/SmartPlanModule';
+import { OverviewPlanPanel } from './components/OverviewPlanPanel';
+import { WeatherStrip } from './components/WeatherStrip';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview', icon: Home },
@@ -749,6 +752,14 @@ export default function App() {
           )}
 
           {section === 'today' && (
+            <>
+            <SmartPlanModule
+              balance={computeWalletBalance(archive.wallet)}
+              planHistory={archive.planHistory ?? {}}
+              subjects={archive.subjects}
+              onUpdatePlanHistory={(planHistory) => setArchive((prev) => ({ ...prev, planHistory }))}
+              onNotify={pushToast}
+            />
             <TodayView
               entries={archive.dailyEntries}
               selectedDate={selectedDate}
@@ -774,6 +785,7 @@ export default function App() {
               }}
               onNotify={pushToast}
             />
+            </>
           )}
 
           {section === 'physical' && (
@@ -1102,6 +1114,23 @@ const OverviewDashboard: FC<OverviewDashboardProps> = ({
         <div><span className="home-eyebrow">YOUR PERSONAL PROGRESS</span><strong>{system.totalXp.toLocaleString()} points recorded</strong><span>Based on completed activities and study sessions.</span></div>
         <button type="button" onClick={() => onNavigate('weeks')}>Review your week <ArrowRight size={14}/></button>
       </section>
+
+      <WeatherStrip />
+
+      <OverviewPlanPanel
+        planHistory={archive.planHistory ?? {}}
+        balance={computeWalletBalance(archive.wallet)}
+        onOpen={() => onNavigate('today')}
+      />
+
+      {/* Life Activity Calendar Heatmap */}
+      <CalendarHeatmap
+        dailyEntries={archive.dailyEntries}
+        activityLogs={archive.activityLogs}
+        studySessions={archive.studySessions}
+        memories={archive.memories}
+        onSelectDate={onJumpToDay}
+      />
     </div>
   );
 };

@@ -1,0 +1,45 @@
+/* Front page visuals: icons, charts and image tiles. Very little text. */
+.op-root { color: var(--text-primary); }
+.op-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.op-card {
+  position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: 170px; padding: 14px; min-width: 0;
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-top: 2px solid var(--accent);
+}
+.op-ring-card { cursor: pointer; font: inherit; color: inherit; }
+.op-ring-card:hover, .op-ring-card:focus-visible { background: var(--bg-subtle); outline: none; box-shadow: 0 0 18px var(--accent-soft); }
+.op-ring { width: 100%; max-width: 150px; transform: rotate(-90deg); }
+.op-ring-track, .op-ring-value { fill: none; stroke-width: 9; }
+.op-ring-track { stroke: var(--heat-0); }
+.op-ring-value { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 600ms ease; }
+.op-big { position: absolute; font-family: var(--font-display); font-size: 38px; line-height: 1; }
+.op-corner { position: absolute; top: 10px; left: 10px; color: var(--accent); }
+.op-pill { position: absolute; bottom: 10px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; font-family: var(--font-mono); font-size: 12px; color: var(--danger); border: 1px solid var(--danger); }
+.op-bars { width: 100%; height: auto; max-height: 160px; }
+.op-bar { fill: var(--accent); }
+.op-bar-stub { stroke: var(--text-muted); stroke-dasharray: 3 3; }
+.op-day { font-family: var(--font-mono); font-size: 10px; fill: var(--text-muted); text-anchor: middle; }
+.op-line { width: 100%; height: auto; }
+.op-reserve { stroke: var(--accent-secondary); stroke-dasharray: 4 4; }
+.op-zero { stroke: var(--border-subtle); }
+.op-line-savings { fill: none; stroke: var(--success); stroke-width: 2.5; }
+.op-line-rewards { fill: none; stroke: var(--danger); stroke-width: 2; stroke-dasharray: 6 4; }
+.op-legend { position: absolute; bottom: 8px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; color: var(--text-secondary); }
+.op-end { margin-left: auto; font-family: var(--font-display); font-size: 22px; color: var(--success); }
+.op-end-bad { color: var(--danger); }
+.op-photo-card { padding: 10px; justify-content: space-between; }
+.op-tiles { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.op-tiles img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border: 1px solid var(--border-subtle); }
+.op-slot { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border: 1px dashed var(--border-strong); color: var(--text-muted); background: var(--bg-surface); }
+.op-photo-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 4px 10px; font-family: var(--font-mono); font-size: 12px; color: var(--accent); background: transparent; border: 1px solid var(--accent); cursor: pointer; }
+.op-photo-btn:hover { background: var(--accent-soft); }
+@media (max-width: 520px) { .op-grid { grid-template-columns: 1fr; } .op-card { min-height: 150px; } }
+@media (prefers-reduced-motion: reduce) { .op-ring-value { transition: none; } }
+
+/* Icon chips row under the banner */
+.op-chips { list-style: none; margin: 12px 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.op-chips li { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--accent); }
+.op-chips strong { font-family: var(--font-display); font-size: 20px; line-height: 1; color: var(--text-primary); }
+.op-chip-risk { border-color: var(--danger) !important; color: var(--danger) !important; }
+@media (max-width: 520px) { .op-chips { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

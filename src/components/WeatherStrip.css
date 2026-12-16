@@ -1,0 +1,18 @@
+/* Hourly weather strip: icons and rain bars, minimal text. */
+.wx-root { align-self: start; padding: 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-primary); min-width: 0; }
+.wx-muted { display: flex; justify-content: center; align-items: center; min-height: 60px; color: var(--text-muted); }
+.wx-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.wx-place { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; color: var(--accent-secondary); }
+.wx-best { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 13px; color: var(--success); }
+.wx-track { display: flex; gap: 6px; margin: 0; padding: 2px 0 6px; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.wx-hour { flex: 0 0 52px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 4px; border: 1px solid var(--border-subtle); background: var(--bg-surface); transition: transform 160ms ease, border-color 160ms ease; }
+.wx-hour:hover { transform: translateY(-2px); border-color: var(--accent); }
+.wx-clock { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+.wx-icon { color: var(--tone, var(--text-primary)); }
+.wx-rain-bar { display: flex; align-items: flex-end; width: 12px; height: 40px; background: var(--heat-0); }
+.wx-rain-bar span { display: block; width: 100%; background: var(--tone, var(--accent)); transition: height 400ms ease; }
+.wx-rain { font-family: var(--font-mono); font-size: 11px; color: var(--tone, var(--text-primary)); }
+.wx-calm { --tone: var(--success); }
+.wx-watch { --tone: var(--accent-secondary); }
+.wx-wet { --tone: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .wx-hour, .wx-rain-bar span { transition: none; } }

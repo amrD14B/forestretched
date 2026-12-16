@@ -121,6 +121,10 @@ function hydrateAndRollover(parsed: Partial<ArchiveData>): ArchiveData {
     dailyEntries: Array.isArray(parsed.dailyEntries) ? parsed.dailyEntries : [],
     weeks: Array.isArray(parsed.weeks) ? parsed.weeks : [],
     memories: Array.isArray(parsed.memories) ? parsed.memories : [],
+    planHistory:
+      parsed.planHistory && typeof parsed.planHistory === 'object' && !Array.isArray(parsed.planHistory)
+        ? parsed.planHistory
+        : {},
   };
 
   return rolloverDailyQuestsIfNeeded(hydrated).updated;
