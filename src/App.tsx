@@ -13,6 +13,7 @@ import {
 } from 'react';
 import {
   Activity,
+  Bot,
   ArrowRight,
   Award,
   BookOpen,
@@ -86,6 +87,7 @@ import { CountUp, RingGauge, Sparkline } from './components/Widgets';
 import { SmartPlanModule } from './components/SmartPlanModule';
 import { OverviewPlanPanel } from './components/OverviewPlanPanel';
 import { WeatherStrip } from './components/WeatherStrip';
+import { JarvisAssistant } from './components/JarvisAssistant';
 
 const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ className?: string }> }> = [
   { id: 'overview', label: 'Overview', icon: Home },
@@ -100,6 +102,7 @@ const NAV_ITEMS: Array<{ id: NavSection; label: string; icon: ComponentType<{ cl
   { id: 'weeks', label: 'Weekly Review', icon: Layers },
   { id: 'whoami', label: 'Personal Profile', icon: User },
   { id: 'evolution', label: 'Insights', icon: Activity },
+  { id: 'jarvis', label: 'JARVIS', icon: Bot },
 ];
 
 const QUICK_TABS: NavSection[] = ['overview', 'today', 'learning', 'wallet'];
@@ -856,6 +859,10 @@ export default function App() {
 
           {section === 'evolution' && (
             <EvolutionView archive={archive} onJumpToDay={jumpToDay} />
+          )}
+
+          {section === 'jarvis' && session && (
+            <JarvisAssistant archive={archive} accessToken={session.access_token} userId={session.user.id} onUpdateArchive={updateArchive} />
           )}
         </div>
       </main>

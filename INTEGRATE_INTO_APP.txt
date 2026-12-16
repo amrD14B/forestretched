@@ -1,0 +1,19 @@
+PART 4 — CREATE QUEST COMMAND EXECUTION
+
+This part adds the secure action interpreter endpoint. It does NOT silently execute anything: the browser must show a preview and the user must confirm.
+
+1) Replace worker/index.ts with the worker/index.ts in this ZIP.
+2) Keep Part 1's src/utils/quests.ts (this ZIP includes the same version for reference).
+3) In src/App.tsx, change the JARVIS render to pass an archive updater:
+
+<JarvisAssistant archive={archive} accessToken={session.access_token} onUpdateArchive={updateArchive} />
+
+4) The JARVIS component must POST to /api/jarvis/action with Authorization: Bearer <Supabase access token> and JSON { command, today }. The response is { action: ... }. Do not apply the action before explicit user confirmation.
+
+5) On confirmation, construct a QuestItem with a generated unique id, status active, isCustom true, and the returned validated fields. For scope daily, call scheduleDailyQuest(archive, quest) from ./utils/quests; this places today's quests in dailyQuests and future daily quests in persistentQuests until rollover promotes them. For weekly/long_term, append to persistentQuests. Then call onUpdateArchive(() => updatedArchive).
+
+6) After applying, show a success message naming the exact destination (Today / Scheduled for YYYY-MM-DD / Weekly / Long-term).
+
+Only create_quest is supported by this endpoint. Do not claim move/edit/delete support yet.
+
+Cloudflare secret/vars required: GEMINI_API_KEY (secret), SUPABASE_URL, SUPABASE_ANON_KEY, GEMINI_MODEL=gemini-2.5-flash. Verify model availability in AI Studio before deployment.

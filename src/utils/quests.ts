@@ -149,7 +149,7 @@ export function rolloverDailyQuestsIfNeeded(archive: ArchiveData): {
 
   // Archive any previous-day quests that are not already in questHistory
   for (const q of archive.dailyQuests) {
-    if (q.date && q.date !== today && !existingIds.has(q.id)) {
+    if (q.date && q.date < today && !existingIds.has(q.id)) {
       archivedEntries.unshift({
         id: q.id,
         date: q.date,
@@ -184,7 +184,12 @@ export function rolloverDailyQuestsIfNeeded(archive: ArchiveData): {
     }
   }
 
-  const nextDaily = generateDailyQuestsForDate(today, archive.subjects, archive.physicalProfile);
+  // Keep future-dated custom daily quests intact; only today's generated quests are refreshed.
+  const futureDaily = archive.dailyQuests.filter((q) => q.scope === 'daily' && q.date > today);
+  const nextDaily = [
+    ...generateDailyQuestsForDate(today, archive.subjects, archive.physicalProfile),
+    ...futureDaily,
+  ];
   const nextMain = generateMainQuestForDate(today, archive.subjects, archive.mainQuest);
 
   // Weekly quests renew at the start of a new local calendar week. Long-term

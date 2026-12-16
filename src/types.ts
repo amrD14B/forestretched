@@ -14,7 +14,8 @@ export type NavSection =
   | 'weeks'
   | 'whoami'
   | 'evolution'
-  | 'plan';
+  | 'plan'
+  | 'jarvis';
 
 export interface DailyEntry {
   id: string;

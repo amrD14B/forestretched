@@ -1,0 +1,34 @@
+FORESTRETCHED JARVIS — FIRST INTEGRATION
+
+This patch adds a JARVIS navigation section, a Gemini-powered chat interface, a Cloudflare Worker endpoint, Supabase session validation, and a compact read-only archive snapshot.
+
+IMPORTANT: This first release is READ-ONLY. JARVIS can discuss the supplied archive snapshot but cannot create, edit, or delete app data yet.
+
+FILES IN THIS PATCH
+- src/App.tsx (replace)
+- src/types.ts (replace)
+- src/components/JarvisAssistant.tsx (add)
+- worker/index.ts (add)
+
+CLOUDFLARE WORKER SECRETS / VARIABLES
+Set these on the Worker that serves Forestretched:
+- GEMINI_API_KEY (Secret): the key from Google AI Studio
+- SUPABASE_URL (Variable): same value as VITE_SUPABASE_URL
+- SUPABASE_ANON_KEY (Secret or Variable): same value as VITE_SUPABASE_ANON_KEY
+
+DEPLOY COMMAND
+The project's previous Cloudflare deploy setup generated wrangler.jsonc at deploy time because Cloudflare did not find the committed file. Keep the build command as `npm run build`.
+
+Use this deploy command to create a Worker + static-assets config during deployment:
+
+printf '%s\n' '{"name":"forestretched","main":"worker/index.ts","compatibility_date":"2026-12-16","assets":{"directory":"./dist","binding":"ASSETS","not_found_handling":"single-page-application"}}' > wrangler.jsonc && npx wrangler deploy --config ./wrangler.jsonc
+
+This assumes `worker/index.ts` is committed at the repository root under `worker/`.
+
+TEST
+1. Sign in to Forestretched.
+2. Open JARVIS from the left navigation.
+3. Ask: "What subjects am I studying?"
+4. Ask: "Summarise my recent study progress."
+
+If you get a 503, check that all three Worker secrets/variables exist. If you get a 401, sign out and sign in again. If Gemini returns 429, the free API quota is temporarily exhausted.
