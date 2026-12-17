@@ -1,7 +1,12 @@
-Forestretched JARVIS Part 4 — Quest Action Interpreter
+ELSA 405 routing fix
 
-Adds authenticated POST /api/jarvis/action. Gemini converts a typed request into a validated create_quest proposal. The app must preview and ask for confirmation before saving.
+Replace the repository-root wrangler.jsonc with the included file.
+Keep worker/index.ts in the repository root-relative path shown in the config.
 
-Included: worker/index.ts, Part 1 quest scheduling helper for reference, integration notes.
+Then run the normal production build and deploy using:
+  npm run build
+  npx wrangler deploy --config ./wrangler.jsonc
 
-This is an integration patch, not a standalone deployable app. It does not yet include the final interactive confirmation UI. Do not claim quest creation works until that UI is connected and tested.
+This sets run_worker_first to true so requests reach worker/index.ts before static assets handling. The Worker must keep the /api/jarvis route and ASSETS binding.
+
+After deployment, retest POST /api/jarvis in DevTools Network. If it still returns 405, verify in Cloudflare Workers & Pages that the latest deployment belongs to the forestretched Worker and that the deployed entrypoint is worker/index.ts. Do not change frontend code.
